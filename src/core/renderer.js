@@ -1,6 +1,7 @@
 // Three.js renderer with low / medium / high presets and automatic resolution
 // scaling to keep the frame rate playable on integrated GPUs.
 import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { LEGO_COLORS } from './lego-colors.js';
 
 export const QUALITY = {
@@ -13,8 +14,8 @@ export class Renderer {
   constructor(container, quality = 'medium') {
     this.container = container;
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(0x0b1410);
-    this.scene.fog = new THREE.Fog(0x0b1410, 4.5, 9);
+    this.scene.background = skyTexture();
+    this.scene.fog = new THREE.Fog(0x0c1a14, 5, 11);
     this.camera = new THREE.PerspectiveCamera(50, 1, 0.02, 30);
     this.qualityName = quality;
     this.q = QUALITY[quality] || QUALITY.medium;
@@ -37,15 +38,38 @@ export class Renderer {
     r.toneMapping = THREE.ACESFilmicToneMapping;
     r.toneMappingExposure = 1.05;
     r.shadowMap.enabled = this.q.shadows;
-    r.shadowMap.type = THREE.PCFShadowMap;
+    r.shadowMap.type = this.q.shadowMap >= 2048 ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
     r.domElement.className = 'game-canvas';
     this.container.prepend(r.domElement);
     this.renderer = r;
     this.resize();
+    this._applyEnvironment();
+  }
+
+  /** Soft studio reflections on LEGO plastic (medium/high only, generated once). */
+  _applyEnvironment() {
+    if (this._envTex) { this._envTex.dispose(); this._envTex = null; }
+    this.scene.environment = null;
+    if (!this.q.standard) return;
+    const pmrem = new THREE.PMREMGenerator(this.renderer);
+    const room = new RoomEnvironment();
+    this._envTex = pmrem.fromScene(room, 0.04).texture;
+    room.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); });
+    pmrem.dispose();
+    this.scene.environment = this._envTex;
+    this.scene.environmentIntensity = 0.45;
+  }
+
+  /** Per-frame cosmetic animation: bioluminescent parts glow gently. */
+  tick(time) {
+    const k = 0.75 + 0.35 * Math.sin(time * 2.2);
+    for (const [name, m] of this.materials) {
+      if (LEGO_COLORS[name]?.glow) m.emissiveIntensity = k;
+    }
   }
 
   _createLights() {
-    const hemi = new THREE.HemisphereLight(0xe8f4ff, 0x30402a, 1.25);
+    const hemi = new THREE.HemisphereLight(0xe8f4ff, 0x30402a, 1.05);
     this.scene.add(hemi);
     const sun = new THREE.DirectionalLight(0xfff4e0, 2.1);
     sun.position.set(-0.9, 2.6, 1.3);
@@ -73,6 +97,8 @@ export class Renderer {
     this.q = QUALITY[name] || QUALITY.medium;
     if (prev.antialias !== this.q.antialias) this._createRenderer();
     this.renderer.shadowMap.enabled = this.q.shadows;
+    this.renderer.shadowMap.type = this.q.shadowMap >= 2048 ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
+    if (prev.antialias === this.q.antialias) this._applyEnvironment();
     this.applyShadowSettings();
     this.renderScale = 1;
     this.updateMaterials();
@@ -169,4 +195,20 @@ export class Renderer {
   render() { this.renderer.render(this.scene, this.camera); }
 
   get info() { return this.renderer.info; }
+}
+
+/** Vertical gradient for the background (night rainforest sky). */
+function skyTexture() {
+  const c = document.createElement('canvas');
+  c.width = 4; c.height = 256;
+  const g = c.getContext('2d');
+  const grad = g.createLinearGradient(0, 0, 0, 256);
+  grad.addColorStop(0, '#06110d');
+  grad.addColorStop(0.55, '#0d2a1f');
+  grad.addColorStop(0.8, '#15402c');
+  grad.addColorStop(1, '#0a1712');
+  g.fillStyle = grad; g.fillRect(0, 0, 4, 256);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
 }

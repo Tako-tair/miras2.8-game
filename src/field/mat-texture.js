@@ -24,16 +24,33 @@ export function createMatTexture(resolution = 2048, footprints = [], maxAnisotro
   // --- base canopy ---
   g.fillStyle = '#2f7d32';
   g.fillRect(0, 0, W, H);
-  const greens = ['#2e7a2c', '#3c9a35', '#4fae3c', '#67c24a', '#1f5e24', '#86cf52', '#2b6e33'];
-  const n = Math.round(2600 * (W / 2048) ** 1.2);
+  const greens = ['#2e7a2c', '#3c9a35', '#4fae3c', '#67c24a', '#2a6e2a', '#86cf52', '#3a8a3a'];
+  const n = Math.round(2400 * (W / 2048) ** 1.2);
   for (let i = 0; i < n; i++) {
     const x = rand() * W, y = rand() * H, r = L(0.012 + rand() * 0.03);
-    g.fillStyle = greens[(rand() * greens.length) | 0];
+    // crown shadow (sun from the north-west), crown with radial shading, highlight
+    g.fillStyle = 'rgba(8,40,14,0.35)';
+    g.beginPath(); g.arc(x + r * 0.22, y + r * 0.22, r, 0, Math.PI * 2); g.fill();
+    const base = greens[(rand() * greens.length) | 0];
+    const grad = g.createRadialGradient(x - r * 0.35, y - r * 0.35, r * 0.1, x, y, r);
+    grad.addColorStop(0, shade(base, 1.25));
+    grad.addColorStop(0.7, base);
+    grad.addColorStop(1, shade(base, 0.78));
+    g.fillStyle = grad;
     g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
-    if (rand() < 0.5) {
-      g.fillStyle = 'rgba(255,255,255,0.10)';
-      g.beginPath(); g.arc(x - r * 0.3, y - r * 0.3, r * 0.45, 0, Math.PI * 2); g.fill();
+    if (rand() < 0.35) {
+      g.fillStyle = 'rgba(255,255,230,0.10)';
+      for (let k = 0; k < 3; k++) {
+        const a = rand() * Math.PI * 2, d = r * 0.45;
+        g.beginPath(); g.arc(x + Math.cos(a) * d, y + Math.sin(a) * d, r * 0.28, 0, Math.PI * 2); g.fill();
+      }
     }
+  }
+  // glowing fungi / bioluminescent dots on the forest floor
+  for (let i = 0; i < Math.round(160 * (W / 2048)); i++) {
+    const x = rand() * W, y = rand() * H * 0.7;
+    g.fillStyle = ['rgba(125,255,106,0.55)', 'rgba(61,245,255,0.5)', 'rgba(255,95,210,0.45)'][i % 3];
+    g.beginPath(); g.arc(x, y, L(0.0025), 0, Math.PI * 2); g.fill();
   }
 
   // --- dirt (orange earth) left/top-left and right edge ---
@@ -62,7 +79,16 @@ export function createMatTexture(resolution = 2048, footprints = [], maxAnisotro
 
   // --- rivers ---
   const river = (pts, w0, w1) => {
-    for (let pass = 0; pass < 2; pass++) {
+    for (let pass = -1; pass < 2; pass++) {
+      if (pass === -1) {
+        g.strokeStyle = 'rgba(214,190,120,0.75)'; g.lineCap = 'round'; g.lineJoin = 'round';
+        for (let i = 1; i < pts.length; i++) {
+          const t = i / (pts.length - 1);
+          g.lineWidth = L((w0 + (w1 - w0) * t) * 1.25);
+          g.beginPath(); g.moveTo(X(pts[i - 1][0]), Z(pts[i - 1][1])); g.lineTo(X(pts[i][0]), Z(pts[i][1])); g.stroke();
+        }
+        continue;
+      }
       g.strokeStyle = pass ? '#4fb3e8' : '#2b86c8';
       g.lineCap = 'round'; g.lineJoin = 'round';
       for (let i = 1; i < pts.length; i++) {
@@ -207,4 +233,10 @@ function roundRect(g, x, y, w, h, r) {
   g.lineTo(x + r, y + h); g.quadraticCurveTo(x, y + h, x, y + h - r);
   g.lineTo(x, y + r); g.quadraticCurveTo(x, y, x + r, y);
   g.closePath();
+}
+
+function shade(hex, k) {
+  const v = parseInt(hex.slice(1), 16);
+  const c = (s) => Math.max(0, Math.min(255, Math.round(((v >> s) & 255) * k)));
+  return `rgb(${c(16)},${c(8)},${c(0)})`;
 }

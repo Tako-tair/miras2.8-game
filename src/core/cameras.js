@@ -106,11 +106,20 @@ export class CameraRig {
     const back = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw)).multiplyScalar(dist);
     const desired = new THREE.Vector3(position.x + back.x, Math.max(0.08, position.y + height), position.z + back.z);
     const look = new THREE.Vector3(position.x - Math.sin(heading) * 0.12, position.y + 0.04, position.z - Math.cos(heading) * 0.12);
-    const k = 1 - Math.exp(-this.settings.smoothing * dt);
+    let k = 1 - Math.exp(-this.settings.smoothing * dt);
+    if (this._introT > 0) { this._introT -= dt; k = 1 - Math.exp(-2.2 * dt); }
     this._pos.lerp(desired, k);
     this._look.lerp(look, Math.min(1, k * 1.6));
     this.camera.position.copy(this._pos);
     this.camera.lookAt(this._look);
+  }
+
+  /** Start of a match: glide from a high overview down behind the robot. */
+  intro() {
+    if (this.mode !== 'follow') return;
+    this._pos.set(0, 1.5, 1.7);
+    this._look.set(0, 0, 0);
+    this._introT = 1.6;
   }
 
   /** Jump instantly to the follow position (after restart). */

@@ -89,7 +89,8 @@ export class UI {
     this.hide('menu');
     this.hide('results');
     this.show('hud');
-    this.game.start(this.selectedMode);
+    this.game.start(this.selectedMode, { intro: true });
+    this._prevPoints = null;
     // training: mission list open for learning; competition: maximise the field
     $('mission-panel').classList.toggle('collapsed', this.selectedMode === 'competition');
     this.renderMissionList(this.game.lastScore);
@@ -170,8 +171,27 @@ export class UI {
     }
   }
 
+  /** Floating "+points" when a mission scores more during play. */
+  _scorePopups(score) {
+    const g = this.game;
+    const now = Object.fromEntries(score.missions.map((m) => [m.id, m.points]));
+    if (this._prevPoints && (g.phase === 'running' || g.phase === 'ended')) {
+      for (const m of score.missions) {
+        const d = m.points - (this._prevPoints[m.id] ?? m.points);
+        if (d > 0) {
+          const def = g.missionDefs.find((x) => x.id === m.id);
+          const p = g.missions.focusOf(def, g.config);
+          g.fx.popup(p.x, 0.14, p.z, `+${d}`);
+          this.toast(`${String(m.number).padStart(2, '0')} ${t('missions.' + m.id + '.name')}  +${d}`);
+        }
+      }
+    }
+    this._prevPoints = now;
+  }
+
   renderMissionList(score) {
     if (!score) return;
+    this._scorePopups(score);
     const list = $('mission-list');
     const open = new Set([...list.querySelectorAll('li.open')].map((li) => li.dataset.id));
     list.innerHTML = '';
@@ -192,7 +212,7 @@ export class UI {
       li.title = t('missions.' + m.id + '.hint');
       li.onclick = () => {
         const pose = def ? this.game.missions.focusOf(def, this.game.config) : MISSION_POSES[m.id];
-        if (pose) { this.game.cameraRig.focus(pose.x, pose.z); this.setCameraLabel('free'); }
+        if (pose) { this.game.cameraRig.focus(pose.x, pose.z); this.game.fx.mark(pose.x, pose.z); this.setCameraLabel('free'); }
       };
       list.append(li);
     }
@@ -316,7 +336,8 @@ export class UI {
     g.on('go', () => { $('center-msg').textContent = t('hud.go'); setTimeout(() => { $('center-msg').textContent = ''; }, 700); });
     g.on('timeUp', () => { $('center-msg').textContent = t('hud.timeUp'); setTimeout(() => { $('center-msg').textContent = ''; }, 1200); });
     g.on('results', (s) => this.showResults(s));
-    g.on('start', () => { this.updateHud(); this.renderMissionList(g.lastScore); });
+    g.on('start', () => { this._prevPoints = null; this.updateHud(); this.renderMissionList(g.lastScore); });
+    g.on('reset', () => { this._prevPoints = null; });
   }
 
   refreshAll() {

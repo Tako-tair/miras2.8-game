@@ -12,6 +12,7 @@ import { Robot } from '../robot/robot.js';
 import { MissionManager } from '../missions/manager.js';
 import { loadMissionDefs } from '../missions/index.js';
 import { computeScore } from './scoring.js';
+import { Effects } from '../core/fx.js';
 
 export const MATCH_TIME = 150;   // 2.5 minutes (RGR)
 export const VERSION = '0.1.0';
@@ -51,6 +52,7 @@ export class Game {
     this.cameraRig.settings.smoothing = this.settings.smoothing;
     this.cameraRig.setFov(this.settings.fov);
     this.field = new Field(this.renderer);
+    this.fx = new Effects(this.renderer, document.getElementById('hud'));
     onProgress?.(0.15, 'models');
     this.robot = new Robot(this.renderer);
     await this.robot.load(this.assets);
@@ -96,11 +98,12 @@ export class Game {
   }
 
   /** Start a match in the chosen mode (from the menu or "again"). */
-  start(mode = this.mode) {
+  start(mode = this.mode, { intro = false } = {}) {
     this.mode = mode;
     this.reset();
     this.paused = false;
     this.cameraRig.snapFollow(this.robot.pose);
+    if (intro) this.cameraRig.intro();
     if (mode === 'competition') {
       this.phase = 'countdown';
       this.countdown = 3;
@@ -145,6 +148,8 @@ export class Game {
     this.physics.syncVisuals(this.paused ? 1 : this.acc / STEP);
     this.robot.updateVisual();
     this.cameraRig.update(dt, this.robot.pose);
+    this.renderer.tick(now / 1000);
+    this.fx.update(dt, this.renderer.camera, now / 1000);
     this.renderer.render();
     this.renderer.adapt(dt);
 

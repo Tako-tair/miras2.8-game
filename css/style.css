@@ -155,3 +155,7 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .loading-card { text-align: center; width: min(420px, 90vw); }
 .progress { height: 6px; border-radius: 4px; background: rgba(255,255,255,.08); overflow: hidden; margin: 18px 0 10px; }
 #load-fill { height: 100%; width: 0; background: var(--green); transition: width .2s; }
+
+/* floating score labels */
+.fx-label { position: absolute; left: 0; top: 0; pointer-events: none; font-weight: 800; font-size: 30px; color: var(--green);
+  text-shadow: 0 0 14px rgba(57,226,122,.85), 0 2px 0 rgba(0,0,0,.6); white-space: nowrap; will-change: transform, opacity; }
