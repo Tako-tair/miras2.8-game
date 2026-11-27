@@ -6,7 +6,7 @@ import { UI } from './ui/ui.js';
 const SETTINGS_KEY = 'miras-bioglow.settings.v1';
 const DEFAULTS = {
   quality: 'medium', autoRes: true, showFps: false, camera: 'follow',
-  fov: 50, followDistance: 0.55, smoothing: 6, team: 'Miras Robotics',
+  fov: 50, followDistance: 0.55, smoothing: 6, team: 'Miras Robotics', sound: true, minimap: true,
 };
 
 function loadSettings() {
@@ -24,6 +24,13 @@ async function main() {
   const text = document.getElementById('load-text');
   const progress = (p, stage) => { fill.style.width = Math.round(p * 100) + '%'; text.textContent = t('loading.' + stage); };
 
+  // rotating gameplay tips on the loading screen
+  const tipEl = document.getElementById('load-tip');
+  let tipN = Math.floor(Math.random() * 8);
+  const showTip = () => { tipEl.style.opacity = 0; setTimeout(() => { tipEl.textContent = '💡 ' + t('tips.t' + ((tipN++ % 8) + 1)); tipEl.style.opacity = 1; }, 300); };
+  showTip();
+  const tipTimer = setInterval(showTip, 3500);
+
   const game = new Game(document.getElementById('viewport'), settings);
   window.__game = game; // handy for debugging and automated tests
   try {
@@ -37,7 +44,11 @@ async function main() {
   const ui = new UI(game, settings, save);
   window.__ui = ui;
   ui.setCameraLabel(game.cameraRig.mode);
-  document.getElementById('loading').classList.add('hidden');
+  clearInterval(tipTimer);
+  const loading = document.getElementById('loading');
+  loading.style.transition = 'opacity .6s';
+  loading.style.opacity = '0';
+  setTimeout(() => loading.classList.add('hidden'), 650);
   if (params.has('autostart')) {
     ui.selectedMode = params.get('autostart') === 'competition' ? 'competition' : 'training';
     ui.startGame();

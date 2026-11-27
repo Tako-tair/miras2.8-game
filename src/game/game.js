@@ -13,6 +13,8 @@ import { MissionManager } from '../missions/manager.js';
 import { loadMissionDefs } from '../missions/index.js';
 import { computeScore } from './scoring.js';
 import { Effects } from '../core/fx.js';
+import { Sound } from './audio.js';
+import { Achievements } from './achievements.js';
 
 export const MATCH_TIME = 150;   // 2.5 minutes (RGR)
 export const VERSION = '0.1.0';
@@ -33,6 +35,10 @@ export class Game {
     this.lastScore = null;
     this.simTime = 0;
     this.stats = { fps: 0, frameMs: 0, physicsMs: 0 };
+    this.sound = new Sound();
+    this.achievements = new Achievements();
+    this.usedAttachments = new Set();
+    this.onFrame = null;
   }
 
   on(evt, fn) { (this.listeners[evt] ||= []).push(fn); }
@@ -104,6 +110,8 @@ export class Game {
     this.paused = false;
     this.cameraRig.snapFollow(this.robot.pose);
     if (intro) this.cameraRig.intro();
+    this.usedAttachments = new Set([this.robot.attachmentType]);
+    this.fx.clearComplete();
     if (mode === 'competition') {
       this.phase = 'countdown';
       this.countdown = 3;
@@ -147,8 +155,12 @@ export class Game {
 
     this.physics.syncVisuals(this.paused ? 1 : this.acc / STEP);
     this.robot.updateVisual();
-    this.cameraRig.update(dt, this.robot.pose);
+    if (this.phase === 'menu') this._menuOrbit(dt);
+    else this.cameraRig.update(dt, this.robot.pose);
     this.renderer.tick(now / 1000);
+    const driving = this.phase === 'running' && !this.paused && this.robot.enabled;
+    this.sound.motor(driving ? this.robot.speed : 0, driving ? this.robot.turnRate : 0, driving ? this.input.lift : 0);
+    this.onFrame?.(dt);
     this.fx.update(dt, this.renderer.camera, now / 1000);
     this.renderer.render();
     this.renderer.adapt(dt);
@@ -160,6 +172,14 @@ export class Game {
     this.stats.fps = 1000 / Math.max(1, this.stats.frameMs);
     this._uiTimer = (this._uiTimer || 0) + dt;
     if (this._uiTimer > 0.2) { this._uiTimer = 0; this.emit('tick'); }
+  }
+
+  /** Slow cinematic orbit around the field behind the main menu. */
+  _menuOrbit(dt) {
+    this._orbit = (this._orbit || 0.6) + dt * 0.06;
+    const a = this._orbit, cam = this.renderer.camera;
+    cam.position.set(Math.sin(a) * 1.75, 0.78 + Math.sin(a * 0.7) * 0.12, Math.cos(a) * 1.3);
+    cam.lookAt(0, 0.02, 0);
   }
 
   _simulate(dt) {
@@ -214,7 +234,7 @@ export class Game {
         default:
           if (this.paused) break;
           if (a === 'restart') this.restart();
-          else if (a === 'action') this.robot.action();
+          else if (a === 'action') { this.robot.action(); this.sound.click(); }
           else if (a === 'interrupt') this.interrupt();
           else if (a.startsWith('attach')) this.swapAttachment(['none', 'pusher', 'lifter', 'gripper'][+a.slice(6)]);
       }
@@ -238,8 +258,10 @@ export class Game {
   swapAttachment(type) {
     if (!type || type === this.robot.attachmentType) return;
     if (this.phase === 'ended') return;
-    if (!this.robotHome()) { this.emit('toast', { key: 'toast.swapHomeOnly', warn: true }); return; }
+    if (!this.robotHome()) { this.emit('toast', { key: 'toast.swapHomeOnly', warn: true }); this.sound.warn(); return; }
     this.robot.setAttachment(type);
+    this.usedAttachments.add(type);
+    this.sound.click();
     this.emit('attachment', type);
   }
 
@@ -252,7 +274,7 @@ export class Game {
     const heldOutside = held && !this._bodyInHome(held);
     let side = this.config.side;
     if (!home) {
-      if (this.tokens > 0 && this.mode === 'competition') this.tokens--;
+      if (this.tokens > 0 && this.mode === 'competition') { this.tokens--; this.sound.warn(); }
       side = partly || this.config.side;
       this.emit('toast', { key: this.mode === 'competition' ? 'toast.tokenLost' : 'toast.interrupted', warn: this.mode === 'competition' });
     } else {

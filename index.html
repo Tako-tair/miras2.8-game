@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>MIRAS 2.8 — BIOGLOW 3D</title>
   <meta name="description" content="Independent 3D browser game adaptation of the FIRST LEGO League Challenge BIOGLOW robot game by Miras Robotics.">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b1410'/%3E%3Cpath d='M16 5c6 4 9 9 7 15-2 5-9 7-14 4 3-1 5-3 6-6-3 2-6 2-8 1 1-6 4-11 9-14z' fill='%2339e27a'/%3E%3C/svg%3E">
+  <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/style.css">
   <script type="importmap">
   {
@@ -24,10 +24,11 @@
   <!-- ===================== HUD ===================== -->
   <div id="hud" class="hidden">
     <header class="topbar">
-      <div class="brand"><span class="leaf">❦</span> MIRAS 2.8 <b>BIOGLOW</b></div>
+      <div class="brand"><img src="assets/logo.svg" alt="" class="brand-logo"> MIRAS 2.8 <b>BIOGLOW</b></div>
       <div class="mode-badge" id="hud-mode"></div>
       <div class="hud-stat timer"><span class="lbl" data-i18n="hud.time">Время</span><span id="hud-timer">∞</span></div>
       <div class="hud-stat score"><span class="lbl" data-i18n="hud.score">Баллы</span><span id="hud-score">0</span></div>
+      <div class="hud-stat best"><span class="lbl" data-i18n="hud.best">Рекорд</span><span id="hud-best">—</span></div>
       <div class="hud-stat tokens" data-i18n-title="hud.tokensHint"><span class="lbl" data-i18n="hud.tokens">Жетоны</span><span id="hud-tokens">●●●●●●</span></div>
       <div class="spacer"></div>
       <button class="icon-btn" id="btn-missions" data-i18n-title="hud.missions">☰ <span data-i18n="hud.missionsShort">Миссии</span></button>
@@ -78,6 +79,7 @@
       </div>
     </div>
 
+    <canvas id="minimap" width="480" height="272"></canvas>
     <div id="center-msg"></div>
     <div id="toast"></div>
     <div id="fps" class="hidden"></div>
@@ -87,10 +89,14 @@
   <div id="menu" class="overlay">
     <div class="menu-card">
       <div class="menu-head">
-        <div>
+        <div class="menu-brand">
+          <img src="assets/logo.svg" alt="MIRAS 2.8" class="menu-logo">
+          <div>
           <div class="kicker">FIRST® LEGO® League Challenge · Founders Edition</div>
           <h1>MIRAS 2.8 <span class="glow">BIOGLOW</span> 3D</h1>
           <div class="muted" data-i18n="menu.subtitle">Независимая игровая адаптация с ручным управлением роботом</div>
+          <div class="menu-best" id="menu-best"></div>
+          </div>
         </div>
         <select id="menu-lang" class="lang-select" aria-label="Language"></select>
       </div>
@@ -141,6 +147,8 @@
             <option value="high" data-i18n="settings.high">Высокая</option>
           </select></label>
         <label class="check"><input type="checkbox" id="set-autores" checked> <span data-i18n="settings.autoRes">Автоматически снижать разрешение при низком FPS</span></label>
+        <label class="check"><input type="checkbox" id="set-sound" checked> <span data-i18n="settings.sound">Звук</span></label>
+        <label class="check"><input type="checkbox" id="set-minimap" checked> <span data-i18n="settings.minimap">Мини-карта</span></label>
         <label class="check"><input type="checkbox" id="set-fps"> <span data-i18n="settings.showFps">Показывать FPS</span></label>
         <label><span data-i18n="settings.cameraMode">Камера</span>
           <select id="set-camera">
@@ -161,6 +169,7 @@
       <h2 data-i18n="records.title">Рекорды</h2>
       <div class="seg small" id="records-tabs">
         <button data-tab="local" class="active" data-i18n="records.local">Этот компьютер</button>
+        <button data-tab="achievements" data-i18n="records.achievements">Достижения</button>
         <button data-tab="online" data-i18n="records.online">Онлайн</button>
       </div>
       <div id="records-body"></div>
@@ -195,12 +204,16 @@
   </div>
 
   <!-- ===================== LOADING ===================== -->
-  <div id="loading" class="overlay">
+  <div id="loading" class="overlay loading">
     <div class="loading-card">
-      <h1>MIRAS 2.8 <span class="glow">BIOGLOW</span></h1>
+      <div class="logo-wrap"><img src="assets/logo.svg" alt="MIRAS 2.8" class="logo-big"><div class="logo-ring"></div></div>
+      <h1 class="miras-title">MIRAS <span class="glow">2.8</span></h1>
+      <div class="loading-sub">ROBOTICS · BIOGLOW 3D</div>
       <div class="progress"><div id="load-fill"></div></div>
       <div id="load-text" class="muted">Loading…</div>
+      <div id="load-tip" class="load-tip"></div>
     </div>
+    <div class="fireflies" aria-hidden="true"></div>
   </div>
 </div>
 <noscript>JavaScript is required.</noscript>

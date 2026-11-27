@@ -3,6 +3,8 @@ import { t, LANGUAGES, setLanguage, getLanguage, onLanguageChange, applyTranslat
 import { leaderboard } from '../leaderboard/index.js';
 import { MATCH_TIME, VERSION } from '../game/game.js';
 import { MISSION_POSES } from '../field/layout.js';
+import { Minimap } from './minimap.js';
+import { ACHIEVEMENTS } from '../game/achievements.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -17,16 +19,22 @@ export class UI {
     this._bindSettings();
     this._bindRecords();
     this._bindGameEvents();
+    this.minimap = new Minimap($('minimap'), game);
+    game.onFrame = (dt) => { if (this.settings.minimap && !$('hud').classList.contains('hidden')) this.minimap.draw(dt); };
+    game.sound.setEnabled(this.settings.sound !== false);
+    game.fx.setQuality(this.settings.quality);
+    this.updateBest();
     onLanguageChange(() => this.refreshAll());
   }
 
   // ------------------------------------------------------------ helpers
   show(id) { $(id).classList.remove('hidden'); }
   hide(id) { $(id).classList.add('hidden'); }
-  toast(text, warn = false) {
+  toast(text, warn = false, cls = '') {
     const el = $('toast');
     el.textContent = text;
     el.classList.toggle('warn', warn);
+    el.classList.toggle('ach-toast', cls === 'ach-toast');
     el.classList.add('show');
     clearTimeout(this._toastT);
     this._toastT = setTimeout(() => el.classList.remove('show'), 2200);
@@ -78,7 +86,7 @@ export class UI {
         const other = docks.find((x) => x !== d && cur[x] === sel.value);
         if (other) cur[other] = cur[d];
         cur[d] = sel.value;
-        this.game.setDocks(cur).then(() => this.renderDocks());
+        this.game.setDocks(cur).then(() => { this.renderDocks(); this.minimap?.refresh(); });
       };
       grid.append(lbl, sel);
     }
@@ -89,7 +97,9 @@ export class UI {
     this.hide('menu');
     this.hide('results');
     this.show('hud');
+    this.game.sound.unlock();
     this.game.start(this.selectedMode, { intro: true });
+    this.minimap.refresh();
     this._prevPoints = null;
     // training: mission list open for learning; competition: maximise the field
     $('mission-panel').classList.toggle('collapsed', this.selectedMode === 'competition');
@@ -182,11 +192,35 @@ export class UI {
           const def = g.missionDefs.find((x) => x.id === m.id);
           const p = g.missions.focusOf(def, g.config);
           g.fx.popup(p.x, 0.14, p.z, `+${d}`);
+          g.fx.burst(p.x, 0.08, p.z);
+          g.sound.score();
           this.toast(`${String(m.number).padStart(2, '0')} ${t('missions.' + m.id + '.name')}  +${d}`);
         }
       }
     }
     this._prevPoints = now;
+    // glowing ring around every fully completed mission
+    for (const m of score.missions) {
+      const def = g.missionDefs.find((x) => x.id === m.id);
+      const p = g.missions.focusOf(def, g.config);
+      g.fx.setComplete(m.id, p.x, p.z, m.points > 0 && m.points >= m.max);
+    }
+    if (g.phase === 'running') this.unlock(g.achievements.check(score, g, 'any'));
+  }
+
+  /** Toasts + fanfare for newly unlocked achievements. */
+  unlock(list) {
+    list.forEach((a, i) => setTimeout(() => {
+      this.toast(t('toast.achievement', { name: a.icon + ' ' + t('achievements.' + a.id + '.name') }), false, 'ach-toast');
+      this.game.sound.achievement();
+    }, 900 + i * 1600));
+  }
+
+  /** Best competition score in the HUD and on the main menu. */
+  updateBest() {
+    const b = leaderboard.best();
+    $('hud-best').textContent = b ? b.score : '—';
+    $('menu-best').textContent = b ? t('menu.best', { score: b.score, name: b.name }) : '';
   }
 
   renderMissionList(score) {
@@ -227,13 +261,18 @@ export class UI {
     const s = this.settings;
     this.fillLangSelect($('set-lang'));
     $('set-quality').value = s.quality;
-    $('set-quality').onchange = async (e) => { s.quality = e.target.value; this.save(); await this.game.setQuality(s.quality); };
+    $('set-quality').onchange = async (e) => { s.quality = e.target.value; this.save(); await this.game.setQuality(s.quality); this.game.fx.setQuality(s.quality); this.minimap.refresh(); };
     $('set-autores').checked = s.autoRes;
     $('set-autores').onchange = (e) => {
       s.autoRes = e.target.checked; this.save();
       this.game.renderer.autoScale = s.autoRes;
       if (!s.autoRes) { this.game.renderer.renderScale = 1; this.game.renderer.resize(); }
     };
+    $('set-sound').checked = s.sound !== false;
+    $('set-sound').onchange = (e) => { s.sound = e.target.checked; this.save(); this.game.sound.unlock(); this.game.sound.setEnabled(s.sound); };
+    $('set-minimap').checked = s.minimap !== false;
+    $('minimap').classList.toggle('hidden', s.minimap === false);
+    $('set-minimap').onchange = (e) => { s.minimap = e.target.checked; this.save(); $('minimap').classList.toggle('hidden', !s.minimap); };
     $('set-fps').checked = s.showFps;
     $('fps').classList.toggle('hidden', !s.showFps);
     $('set-fps').onchange = (e) => { s.showFps = e.target.checked; this.save(); $('fps').classList.toggle('hidden', !s.showFps); };
@@ -274,6 +313,13 @@ export class UI {
   async renderRecords() {
     const body = $('records-body');
     $('records-clear').classList.toggle('hidden', this.recordsTab !== 'local');
+    if (this.recordsTab === 'achievements') {
+      const got = this.game.achievements.got;
+      body.innerHTML = `<p class="muted">${t('records.achCount', { n: Object.keys(got).length, total: ACHIEVEMENTS.length })}</p><div class="ach-grid">${
+        ACHIEVEMENTS.map((a) => `<div class="ach ${got[a.id] ? 'got' : ''}"><span class="ico">${a.icon}</span><div><b>${t('achievements.' + a.id + '.name')}</b><small>${t('achievements.' + a.id + '.desc')}</small></div></div>`).join('')
+      }</div>`;
+      return;
+    }
     if (this.recordsTab === 'online') {
       if (!leaderboard.onlineAvailable) { body.innerHTML = `<p class="muted">${t('records.onlineSoon')}</p>`; return; }
       body.innerHTML = `<p class="muted">${t('common.loading')}</p>`;
@@ -305,6 +351,9 @@ export class UI {
       const missions = Object.fromEntries(score.missions.map((m) => [m.id, m.points]));
       const res = await leaderboard.submit({ name: this.settings.team, score: score.total, missions, tokens: score.tokens, version: VERSION });
       $('res-record').textContent = res.isBest ? t('results.newRecord') : res.rank ? t('results.rank', { rank: res.rank }) : '';
+      if (res.isBest) { this.game.sound.record(); for (let i = 0; i < 4; i++) setTimeout(() => this.game.fx.burst((Math.random() - 0.5) * 1.4, 0.1, (Math.random() - 0.5) * 0.8, 70), i * 350); }
+      this.updateBest();
+      this.unlock(this.game.achievements.check(score, this.game, 'end'));
     }
     $('res-again').onclick = () => { this.hide('results'); this.game.start(this.game.mode); };
     $('res-menu').onclick = () => { this.hide('results'); this.game.phase = 'menu'; this.openMenu(); };
@@ -332,9 +381,9 @@ export class UI {
     g.on('missionsPanel', () => $('mission-panel').classList.toggle('collapsed'));
     g.on('camera', (m) => this.setCameraLabel(m));
     g.on('toast', ({ key, warn }) => this.toast(t(key), warn));
-    g.on('countdown', (n) => { $('center-msg').textContent = n > 0 ? n : ''; });
-    g.on('go', () => { $('center-msg').textContent = t('hud.go'); setTimeout(() => { $('center-msg').textContent = ''; }, 700); });
-    g.on('timeUp', () => { $('center-msg').textContent = t('hud.timeUp'); setTimeout(() => { $('center-msg').textContent = ''; }, 1200); });
+    g.on('countdown', (n) => { $('center-msg').textContent = n > 0 ? n : ''; if (n > 0) g.sound.beep(); });
+    g.on('go', () => { g.sound.go(); $('center-msg').textContent = t('hud.go'); setTimeout(() => { $('center-msg').textContent = ''; }, 700); });
+    g.on('timeUp', () => { g.sound.end(); $('center-msg').textContent = t('hud.timeUp'); setTimeout(() => { $('center-msg').textContent = ''; }, 1200); });
     g.on('results', (s) => this.showResults(s));
     g.on('start', () => { this._prevPoints = null; this.updateHud(); this.renderMissionList(g.lastScore); });
     g.on('reset', () => { this._prevPoints = null; });
@@ -347,6 +396,7 @@ export class UI {
     this.updateHud();
     this.renderMissionList(this.game.lastScore);
     $('menu-lang').value = getLanguage();
+    this.updateBest();
     $('set-lang').value = getLanguage();
   }
 }
