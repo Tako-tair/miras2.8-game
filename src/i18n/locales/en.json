@@ -54,7 +54,9 @@
     "menu": "Menu (Esc)",
     "go": "GO!",
     "timeUp": "TIME!",
-    "best": "Best"
+    "best": "Best",
+    "tryHint": "Try it: robot in front of the mission with the right attachment",
+    "tryToast": "Practice: {name}"
   },
   "camera": {
     "follow": "Follow",

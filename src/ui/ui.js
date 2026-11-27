@@ -223,9 +223,14 @@ export class UI {
     $('menu-best').textContent = b ? t('menu.best', { score: b.score, name: b.name }) : '';
   }
 
-  renderMissionList(score) {
+  renderMissionList(score, force = false) {
     if (!score) return;
     this._scorePopups(score);
+    // rebuild the DOM only when something visible changed (keeps clicks reliable)
+    const sig = getLanguage() + this.game.mode + JSON.stringify(score.missions.map((m) => [m.points, m.blocked, m.note, m.items.map((i) => [i.done, i.count])])) + score.inspection + score.tokenPoints;
+    $('hud-score').textContent = score.total;
+    if (!force && sig === this._listSig) return;
+    this._listSig = sig;
     const list = $('mission-list');
     const open = new Set([...list.querySelectorAll('li.open')].map((li) => li.dataset.id));
     list.innerHTML = '';
@@ -239,12 +244,14 @@ export class UI {
       const nec = def?.noEquipmentConstraint ? `<span class="badge nec" title="${t('score.necHint')}">⊘</span>` : '';
       li.innerHTML = `<div class="m-head"><span class="m-num">${String(m.number).padStart(2, '0')}</span>
         <span class="m-name">${t('missions.' + m.id + '.name')}${nec}</span>
-        <span class="m-pts ${m.points >= m.max ? 'full' : ''}">${m.points}/${m.max}</span></div>
+        <span class="m-pts ${m.points >= m.max ? 'full' : ''}">${m.points}/${m.max}</span>
+        ${this.game.mode === 'training' ? `<button class="try-btn" data-try="${m.id}" title="${t('hud.tryHint')}">▶</button>` : ''}</div>
         <div class="m-items">${m.items.map((it) => `<div class="${it.done ? 'done' : ''}">${t('missions.' + m.id + '.items.' + it.id)}${it.count ? ` ×${it.count}` : ''} — ${it.points}${it.bonus ? '+' : ''}</div>`).join('')}</div>
         ${m.blocked ? `<div class="m-note">${t('score.blocked')}</div>` : ''}
         ${m.note ? `<div class="m-note">${t(m.note)}</div>` : ''}`;
       li.title = t('missions.' + m.id + '.hint');
-      li.onclick = () => {
+      li.onclick = (e) => {
+        if (e.target.closest('[data-try]')) { if (this.game.practice(m.id)) this.toast(t('hud.tryToast', { name: t('missions.' + m.id + '.name') })); return; }
         const pose = def ? this.game.missions.focusOf(def, this.game.config) : MISSION_POSES[m.id];
         if (pose) { this.game.cameraRig.focus(pose.x, pose.z); this.game.fx.mark(pose.x, pose.z); this.setCameraLabel('free'); }
       };
@@ -385,12 +392,13 @@ export class UI {
     g.on('go', () => { g.sound.go(); $('center-msg').textContent = t('hud.go'); setTimeout(() => { $('center-msg').textContent = ''; }, 700); });
     g.on('timeUp', () => { g.sound.end(); $('center-msg').textContent = t('hud.timeUp'); setTimeout(() => { $('center-msg').textContent = ''; }, 1200); });
     g.on('results', (s) => this.showResults(s));
-    g.on('start', () => { this._prevPoints = null; this.updateHud(); this.renderMissionList(g.lastScore); });
+    g.on('start', () => { this._prevPoints = null; this._listSig = null; this.updateHud(); this.renderMissionList(g.lastScore); });
     g.on('reset', () => { this._prevPoints = null; });
   }
 
   refreshAll() {
     applyTranslations();
+    this._listSig = null;
     this.renderDocks();
     this.setCameraLabel(this.game.cameraRig.mode);
     this.updateHud();

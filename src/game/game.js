@@ -19,6 +19,22 @@ import { Achievements } from './achievements.js';
 export const MATCH_TIME = 150;   // 2.5 minutes (RGR)
 export const VERSION = '0.1.0';
 const STEP = 1 / 120;
+
+// Practice start poses (x, z, heading, attachment) in front of each mission.
+const PRACTICE = {
+  m01: [-0.01, 0.30, Math.PI, 'pusher'],
+  m02: [-0.37, 0.24, 0, 'pusher'],
+  m03: [-0.68, -0.10, Math.PI / 2, 'pusher'],
+  m04: [-0.66, -0.432, Math.PI / 2, 'gripper'],
+  m05: [-0.63, -0.30, 0, 'pusher'],
+  m06: [0.50, -0.17, 0, 'pusher'],
+  m07: [0.635, -0.25, 0, 'pusher'],
+  m08: [-0.314, -0.25, 0, 'gripper'],
+  m09: [-0.45, -0.25, 0, 'pusher'],
+  m10: [-0.20, -0.25, 0, 'pusher'],
+  m11: [0.334, 0.19, 0, 'pusher'],
+  m12: [0.91, 0.09, 0, 'lifter'],
+};
 const MAX_STEPS = 8;
 
 export class Game {
@@ -346,6 +362,29 @@ export class Game {
   }
 
   get launchAreas() { return LAUNCH; }
+
+  /** Training helper: put the robot in front of a mission with a suitable attachment. */
+  practice(id) {
+    if (this.mode !== 'training' || this.phase !== 'running') return false;
+    const fixed = PRACTICE[id];
+    let pose, att;
+    if (fixed) [pose, att] = [{ x: fixed[0], z: fixed[1], heading: fixed[2] }, fixed[3]];
+    else {
+      const def = this.missionDefs.find((d) => d.id === id);
+      const P = this.missions.placementsOf(def, this.config).main;
+      const p = P.point([0, 0, 0.2]);
+      pose = { x: p.x, z: p.z, heading: P.ry };
+      att = id === 'm14' ? 'gripper' : 'pusher';
+    }
+    if (att !== this.robot.attachmentType) { this.robot.setAttachment(att); this.usedAttachments.add(att); }
+    this._placeRobot(pose);
+    this.robot.attachment?.reset();
+    this.cameraRig.setMode('follow');
+    this.cameraRig.snapFollow(this.robot.pose);
+    this.sound.click();
+    this.emit('camera', 'follow');
+    return true;
+  }
 
   // ------------------------------------------------------------- testing
   /** Deterministic fixed-step simulation for automated tests (ignores real time). */

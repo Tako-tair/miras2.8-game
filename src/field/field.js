@@ -48,7 +48,61 @@ export class Field {
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), new THREE.MeshLambertMaterial({ color: 0x0e1813 }));
     floor.rotation.x = -Math.PI / 2;
     floor.position.y = -0.75;
+    floor.receiveShadow = true;
     this.group.add(floor);
+    this._buildSurroundings(innerW + wallT * 2, innerD + wallT * 2);
+  }
+
+  /** Table legs, a bioluminescent glow on the floor and a LEGO rainforest around the table. */
+  _buildSurroundings(W, D) {
+    const legMat = new THREE.MeshLambertMaterial({ color: 0x1a1d21 });
+    const legGeo = new THREE.BoxGeometry(0.07, 0.71, 0.07);
+    const legs = new THREE.InstancedMesh(legGeo, legMat, 6);
+    [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, -1], [0, 1]].forEach(([x, z], i) => {
+      legs.setMatrixAt(i, new THREE.Matrix4().makeTranslation(x * (W / 2 - 0.08), -0.395, z * (D / 2 - 0.08)));
+    });
+    this.group.add(legs);
+    const skirt = new THREE.Mesh(new THREE.BoxGeometry(W + 0.04, 0.09, D + 0.04), new THREE.MeshLambertMaterial({ color: 0x16301f, emissive: 0x0b3d1f, emissiveIntensity: 0.6 }));
+    skirt.position.y = -0.085;
+    this.group.add(skirt);
+
+    // floor glow halo
+    const c = document.createElement('canvas'); c.width = c.height = 256;
+    const g = c.getContext('2d');
+    const grad = g.createRadialGradient(128, 128, 10, 128, 128, 128);
+    grad.addColorStop(0, 'rgba(57,226,122,0.55)'); grad.addColorStop(0.5, 'rgba(30,140,80,0.18)'); grad.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = grad; g.fillRect(0, 0, 256, 256);
+    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+    const halo = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 3.6), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+    halo.rotation.x = -Math.PI / 2; halo.position.y = -0.748;
+    this.group.add(halo);
+
+    // LEGO-style rainforest: trunks + stacked foliage + glowing mushrooms (instanced)
+    const rnd = (() => { let s = 7; return () => ((s = (s * 16807) % 2147483647) / 2147483647); })();
+    const N = 34;
+    const trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.035, 0.045, 0.42, 8), new THREE.MeshLambertMaterial({ color: 0x582a12 }), N);
+    const leaf = new THREE.InstancedMesh(new THREE.ConeGeometry(0.2, 0.32, 8), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6 }), N * 3);
+    const shroom = new THREE.InstancedMesh(new THREE.SphereGeometry(0.035, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff }), N * 2);
+    const greens = [0x237841, 0x4b9f4a, 0x184632, 0x2e7a2c].map((h) => new THREE.Color(h));
+    const glows = [0x7dff6a, 0x3df5ff, 0xff5fd2].map((h) => new THREE.Color(h));
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), p = new THREE.Vector3();
+    for (let i = 0; i < N; i++) {
+      const a = (i / N) * Math.PI * 2 + rnd() * 0.12;
+      const rx = W / 2 + 0.55 + rnd() * 0.9, rz = D / 2 + 0.5 + rnd() * 0.7;
+      const x = Math.cos(a) * rx, z = Math.sin(a) * rz, s = 0.8 + rnd() * 0.7;
+      trunk.setMatrixAt(i, m.compose(p.set(x, -0.75 + 0.21 * s, z), q.identity(), sc.set(s, s, s)));
+      for (let k = 0; k < 3; k++) {
+        const ks = s * (1.15 - k * 0.25);
+        leaf.setMatrixAt(i * 3 + k, m.compose(p.set(x, -0.75 + (0.42 + k * 0.17) * s, z), q.identity(), sc.set(ks, ks, ks)));
+        leaf.setColorAt(i * 3 + k, greens[(i + k) % greens.length]);
+      }
+      for (let k = 0; k < 2; k++) {
+        const ma = rnd() * Math.PI * 2;
+        shroom.setMatrixAt(i * 2 + k, m.compose(p.set(x + Math.cos(ma) * 0.18, -0.75, z + Math.sin(ma) * 0.18), q.identity(), sc.setScalar(0.6 + rnd())));
+        shroom.setColorAt(i * 2 + k, glows[(i + k) % 3]);
+      }
+    }
+    for (const im of [trunk, leaf, shroom]) { im.frustumCulled = false; this.group.add(im); }
   }
 
   /** (Re)creates the mat texture. Uses FIELD_CONFIG.matImage when set. */
