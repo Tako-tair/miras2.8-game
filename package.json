@@ -1,0 +1,18 @@
+{
+  "name": "miras-bioglow-3d",
+  "version": "0.1.0",
+  "description": "MIRAS 2.8 — BIOGLOW 3D: browser robot game inspired by FIRST LEGO League Challenge BIOGLOW 2026-2027",
+  "scripts": {
+    "start": "node tools/serve.mjs",
+    "build:models": "node tools/build-models.mjs",
+    "test": "node --test tests/unit/*.test.mjs",
+    "test:e2e": "node tests/e2e/run.mjs"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "@dimforge/rapier3d-compat": "^0.21.0",
+    "three": "^0.187.0"
+  },
+  "private": true,
+  "type": "module"
+}

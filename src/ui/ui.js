@@ -1,0 +1,337 @@
+// DOM user interface: HUD, mission list, menus, settings, records, results.
+import { t, LANGUAGES, setLanguage, getLanguage, onLanguageChange, applyTranslations } from '../i18n/i18n.js';
+import { leaderboard } from '../leaderboard/index.js';
+import { MATCH_TIME, VERSION } from '../game/game.js';
+import { MISSION_POSES } from '../field/layout.js';
+
+const $ = (id) => document.getElementById(id);
+
+export class UI {
+  constructor(game, settings, saveSettings) {
+    this.game = game;
+    this.settings = settings;
+    this.save = saveSettings;
+    this.selectedMode = 'training';
+    this._bindMenu();
+    this._bindHud();
+    this._bindSettings();
+    this._bindRecords();
+    this._bindGameEvents();
+    onLanguageChange(() => this.refreshAll());
+  }
+
+  // ------------------------------------------------------------ helpers
+  show(id) { $(id).classList.remove('hidden'); }
+  hide(id) { $(id).classList.add('hidden'); }
+  toast(text, warn = false) {
+    const el = $('toast');
+    el.textContent = text;
+    el.classList.toggle('warn', warn);
+    el.classList.add('show');
+    clearTimeout(this._toastT);
+    this._toastT = setTimeout(() => el.classList.remove('show'), 2200);
+  }
+  fillLangSelect(sel) {
+    sel.innerHTML = LANGUAGES.map((l) => `<option value="${l.code}">${l.name}</option>`).join('');
+    sel.value = getLanguage();
+    sel.onchange = () => setLanguage(sel.value);
+  }
+
+  // --------------------------------------------------------------- menu
+  _bindMenu() {
+    this.fillLangSelect($('menu-lang'));
+    $('mode-seg').addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-mode]'); if (!b) return;
+      this.selectedMode = b.dataset.mode;
+      [...$('mode-seg').children].forEach((x) => x.classList.toggle('active', x === b));
+    });
+    $('side-seg').addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-side]'); if (!b) return;
+      this.game.setSide(b.dataset.side);
+      [...$('side-seg').children].forEach((x) => x.classList.toggle('active', x === b));
+    });
+    $('team-name').value = this.settings.team || 'Miras Robotics';
+    $('team-name').addEventListener('change', () => { this.settings.team = $('team-name').value.trim() || 'Miras Robotics'; this.save(); });
+    $('btn-start').onclick = () => this.startGame();
+    $('btn-resume').onclick = () => this.closeMenu();
+    $('btn-records').onclick = () => this.openRecords();
+    $('btn-open-settings').onclick = () => this.openSettings();
+    $('btn-help').onclick = () => { this.renderHelp(); this.show('help'); };
+    $('help-close').onclick = () => this.hide('help');
+    this.renderDocks();
+  }
+
+  renderDocks() {
+    const docks = ['mine', 'city', 'farm'];
+    const models = ['m13', 'm14', 'm15'];
+    const grid = $('dock-grid');
+    grid.innerHTML = '';
+    for (const d of docks) {
+      const lbl = document.createElement('span');
+      lbl.textContent = t('dock.' + d);
+      const sel = document.createElement('select');
+      sel.innerHTML = models.map((m) => `<option value="${m}">${t('missions.' + m + '.name')}</option>`).join('');
+      sel.value = this.game.config.docks[d];
+      sel.onchange = () => {
+        // keep the assignment a permutation: swap with the dock holding this model
+        const cur = { ...this.game.config.docks };
+        const other = docks.find((x) => x !== d && cur[x] === sel.value);
+        if (other) cur[other] = cur[d];
+        cur[d] = sel.value;
+        this.game.setDocks(cur).then(() => this.renderDocks());
+      };
+      grid.append(lbl, sel);
+    }
+  }
+
+  startGame() {
+    this.game.config.team = this.settings.team;
+    this.hide('menu');
+    this.hide('results');
+    this.show('hud');
+    this.game.start(this.selectedMode);
+    // training: mission list open for learning; competition: maximise the field
+    $('mission-panel').classList.toggle('collapsed', this.selectedMode === 'competition');
+    this.renderMissionList(this.game.lastScore);
+  }
+
+  openMenu() {
+    if (this.game.phase !== 'menu') this.game.setPaused(true);
+    $('btn-resume').classList.toggle('hidden', this.game.phase === 'menu' || this.game.phase === 'ended');
+    this.show('menu');
+  }
+
+  closeMenu() {
+    if (this.game.phase === 'menu') return;
+    this.hide('menu');
+    if (this.game.phase !== 'ended') this.game.setPaused(false);
+  }
+
+  // ---------------------------------------------------------------- HUD
+  _bindHud() {
+    $('btn-menu').onclick = () => this.openMenu();
+    $('btn-settings').onclick = () => this.openSettings();
+    $('btn-restart').onclick = () => this.game.restart();
+    $('btn-fullscreen').onclick = () => this.toggleFullscreen();
+    $('btn-camera').onclick = () => this.setCameraLabel(this.game.cameraRig.toggle());
+    $('btn-top').onclick = () => { this.game.cameraRig.topView(); this.setCameraLabel('free'); };
+    $('btn-missions').onclick = () => $('mission-panel').classList.toggle('collapsed');
+    $('mission-close').onclick = () => $('mission-panel').classList.add('collapsed');
+    $('hint-toggle').onclick = () => {
+      const c = $('controls-hint').classList.toggle('collapsed');
+      $('hint-toggle').textContent = c ? '+' : '–';
+    };
+    document.querySelectorAll('#attach-panel .att').forEach((b) => {
+      b.onclick = () => this.game.swapAttachment(b.dataset.att);
+    });
+    // blur HUD buttons after click so Space does not re-trigger them
+    document.querySelectorAll('#hud button').forEach((b) => b.addEventListener('mouseup', () => b.blur()));
+  }
+
+  setCameraLabel(mode) {
+    $('hud-cam').textContent = t('camera.' + mode);
+    this.settings.camera = mode; this.save();
+  }
+
+  toggleFullscreen() {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+    else document.exitFullscreen?.();
+  }
+
+  updateHud() {
+    const g = this.game;
+    $('hud-mode').textContent = t('mode.' + g.mode);
+    const timer = $('hud-timer');
+    if (g.mode === 'competition') {
+      const s = Math.ceil(g.timeLeft);
+      timer.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+      timer.parentElement.classList.toggle('low', s <= 30 && s > 10);
+      timer.parentElement.classList.toggle('crit', s <= 10);
+    } else {
+      const s = Math.floor(g.simTime);
+      timer.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+      timer.parentElement.classList.remove('low', 'crit');
+    }
+    $('hud-tokens').textContent = '●'.repeat(g.tokens) + '○'.repeat(6 - g.tokens);
+    // attachment
+    const r = g.robot;
+    document.querySelectorAll('#attach-panel .att').forEach((b) => b.classList.toggle('active', b.dataset.att === r.attachmentType));
+    const st = r.attachment?.status() || {};
+    $('lift-fill').style.width = Math.round((st.lift || 0) * 100) + '%';
+    $('attach-state').textContent = st.action ? t('attachState.' + st.action) : '—';
+    const home = g.robotHome();
+    const hm = $('attach-home');
+    hm.textContent = home ? t('attach.inHome') : t('attach.notHome');
+    hm.classList.toggle('ok', !!home);
+    // fps
+    if (this.settings.showFps) {
+      const info = g.renderer.info.render;
+      $('fps').textContent = `${g.stats.fps.toFixed(0)} FPS  ${g.stats.frameMs.toFixed(1)} ms\nphys ${g.stats.physicsMs.toFixed(2)} ms  scale ${g.renderer.renderScale.toFixed(2)}\ncalls ${info.calls}  tris ${(info.triangles / 1000).toFixed(0)}k`;
+    }
+  }
+
+  renderMissionList(score) {
+    if (!score) return;
+    const list = $('mission-list');
+    const open = new Set([...list.querySelectorAll('li.open')].map((li) => li.dataset.id));
+    list.innerHTML = '';
+    let sum = 0, max = 0;
+    for (const m of score.missions) {
+      sum += m.points; max += m.max;
+      const li = document.createElement('li');
+      li.dataset.id = m.id;
+      if (open.has(m.id)) li.classList.add('open');
+      const def = this.game.missionDefs.find((d) => d.id === m.id);
+      const nec = def?.noEquipmentConstraint ? `<span class="badge nec" title="${t('score.necHint')}">⊘</span>` : '';
+      li.innerHTML = `<div class="m-head"><span class="m-num">${String(m.number).padStart(2, '0')}</span>
+        <span class="m-name">${t('missions.' + m.id + '.name')}${nec}</span>
+        <span class="m-pts ${m.points >= m.max ? 'full' : ''}">${m.points}/${m.max}</span></div>
+        <div class="m-items">${m.items.map((it) => `<div class="${it.done ? 'done' : ''}">${t('missions.' + m.id + '.items.' + it.id)}${it.count ? ` ×${it.count}` : ''} — ${it.points}${it.bonus ? '+' : ''}</div>`).join('')}</div>
+        ${m.blocked ? `<div class="m-note">${t('score.blocked')}</div>` : ''}
+        ${m.note ? `<div class="m-note">${t(m.note)}</div>` : ''}`;
+      li.title = t('missions.' + m.id + '.hint');
+      li.onclick = () => {
+        const pose = def ? this.game.missions.focusOf(def, this.game.config) : MISSION_POSES[m.id];
+        if (pose) { this.game.cameraRig.focus(pose.x, pose.z); this.setCameraLabel('free'); }
+      };
+      list.append(li);
+    }
+    $('mission-sum').textContent = `${sum} / ${max}`;
+    $('sum-inspection').textContent = score.inspection;
+    $('sum-tokens').textContent = score.tokenPoints;
+    $('hud-score').textContent = score.total;
+  }
+
+  // ----------------------------------------------------------- settings
+  _bindSettings() {
+    const s = this.settings;
+    this.fillLangSelect($('set-lang'));
+    $('set-quality').value = s.quality;
+    $('set-quality').onchange = async (e) => { s.quality = e.target.value; this.save(); await this.game.setQuality(s.quality); };
+    $('set-autores').checked = s.autoRes;
+    $('set-autores').onchange = (e) => {
+      s.autoRes = e.target.checked; this.save();
+      this.game.renderer.autoScale = s.autoRes;
+      if (!s.autoRes) { this.game.renderer.renderScale = 1; this.game.renderer.resize(); }
+    };
+    $('set-fps').checked = s.showFps;
+    $('fps').classList.toggle('hidden', !s.showFps);
+    $('set-fps').onchange = (e) => { s.showFps = e.target.checked; this.save(); $('fps').classList.toggle('hidden', !s.showFps); };
+    $('set-camera').value = s.camera;
+    $('set-camera').onchange = (e) => { this.game.cameraRig.setMode(e.target.value); this.setCameraLabel(e.target.value); };
+    const range = (id, out, key, apply, fmt = (v) => v) => {
+      $(id).value = s[key]; $(out).textContent = fmt(s[key]);
+      $(id).oninput = (e) => { s[key] = +e.target.value; $(out).textContent = fmt(s[key]); apply(s[key]); this.save(); };
+    };
+    range('set-fov', 'out-fov', 'fov', (v) => this.game.cameraRig.setFov(v), (v) => v + '°');
+    range('set-dist', 'out-dist', 'followDistance', (v) => { this.game.cameraRig.settings.followDistance = v; }, (v) => (+v).toFixed(2));
+    range('set-smooth', 'out-smooth', 'smoothing', (v) => { this.game.cameraRig.settings.smoothing = v; });
+    $('settings-close').onclick = () => this.hide('settings');
+  }
+
+  openSettings() {
+    $('set-camera').value = this.game.cameraRig.mode;
+    this.show('settings');
+  }
+
+  // ------------------------------------------------------------ records
+  _bindRecords() {
+    this.recordsTab = 'local';
+    $('records-tabs').addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-tab]'); if (!b) return;
+      this.recordsTab = b.dataset.tab;
+      [...$('records-tabs').children].forEach((x) => x.classList.toggle('active', x === b));
+      this.renderRecords();
+    });
+    $('records-close').onclick = () => this.hide('records');
+    $('records-clear').onclick = () => {
+      if (confirm(t('records.confirmClear'))) { leaderboard.clear(); this.renderRecords(); }
+    };
+  }
+
+  openRecords() { this.renderRecords(); this.show('records'); }
+
+  async renderRecords() {
+    const body = $('records-body');
+    $('records-clear').classList.toggle('hidden', this.recordsTab !== 'local');
+    if (this.recordsTab === 'online') {
+      if (!leaderboard.onlineAvailable) { body.innerHTML = `<p class="muted">${t('records.onlineSoon')}</p>`; return; }
+      body.innerHTML = `<p class="muted">${t('common.loading')}</p>`;
+      try { body.innerHTML = this._recordsTable(await leaderboard.topOnline(20)); }
+      catch { body.innerHTML = `<p class="muted">${t('records.onlineError')}</p>`; }
+      return;
+    }
+    const list = leaderboard.top(20);
+    body.innerHTML = list.length ? this._recordsTable(list) : `<p class="muted">${t('records.empty')}</p>`;
+  }
+
+  _recordsTable(list) {
+    const lang = getLanguage();
+    return `<table><thead><tr><th>#</th><th>${t('records.team')}</th><th class="num">${t('hud.score')}</th><th>${t('records.date')}</th></tr></thead><tbody>${
+      list.map((r, i) => `<tr><td>${i + 1}</td><td>${escapeHtml(r.name)}</td><td class="num"><b>${r.score}</b></td><td class="muted">${new Date(r.date || r.created_at).toLocaleString(lang)}</td></tr>`).join('')
+    }</tbody></table>`;
+  }
+
+  // ------------------------------------------------------------ results
+  async showResults(score) {
+    $('res-score').textContent = score.total;
+    const cells = score.missions.map((m) => `<div class="res-cell${m.points ? ' got' : ''}"><span>${String(m.number).padStart(2, '0')} ${t('missions.' + m.id + '.name')}${m.blocked ? ' ⊘' : ''}</span><b>${m.points}</b></div>`).join('');
+    $('res-table').innerHTML = `<div class="res-grid">${cells}</div><table><tbody>
+      <tr><td>${t('score.inspection')}</td><td class="num">${score.inspection}</td></tr>
+      <tr><td>${t('score.tokens')} (${score.tokens})</td><td class="num">${score.tokenPoints}</td></tr>
+      <tr><td><b>${t('score.total')}</b></td><td class="num"><b>${score.total}</b></td></tr></tbody></table>`;
+    $('res-record').textContent = '';
+    if (this.game.mode === 'competition') {
+      const missions = Object.fromEntries(score.missions.map((m) => [m.id, m.points]));
+      const res = await leaderboard.submit({ name: this.settings.team, score: score.total, missions, tokens: score.tokens, version: VERSION });
+      $('res-record').textContent = res.isBest ? t('results.newRecord') : res.rank ? t('results.rank', { rank: res.rank }) : '';
+    }
+    $('res-again').onclick = () => { this.hide('results'); this.game.start(this.game.mode); };
+    $('res-menu').onclick = () => { this.hide('results'); this.game.phase = 'menu'; this.openMenu(); };
+    this.show('results');
+  }
+
+  // -------------------------------------------------------------- help
+  renderHelp() {
+    const sections = ['goal', 'robot', 'attachments', 'home', 'scoring', 'modes'];
+    $('help-body').innerHTML = sections.map((s) => `<h5>${t('help.' + s + 'Title')}</h5><p>${t('help.' + s)}</p>`).join('');
+  }
+
+  // ------------------------------------------------------------- events
+  _bindGameEvents() {
+    const g = this.game;
+    g.on('tick', () => this.updateHud());
+    g.on('score', (s) => { if (!$('hud').classList.contains('hidden')) this._pendingScore = s; });
+    setInterval(() => { if (this._pendingScore) { this.renderMissionList(this._pendingScore); this._pendingScore = null; } }, 400);
+    g.on('menu', () => {
+      const anyOpen = ['settings', 'records', 'help'].find((id) => !$(id).classList.contains('hidden'));
+      if (anyOpen) { this.hide(anyOpen); return; }
+      if (!$('menu').classList.contains('hidden')) this.closeMenu(); else this.openMenu();
+    });
+    g.on('fullscreen', () => this.toggleFullscreen());
+    g.on('missionsPanel', () => $('mission-panel').classList.toggle('collapsed'));
+    g.on('camera', (m) => this.setCameraLabel(m));
+    g.on('toast', ({ key, warn }) => this.toast(t(key), warn));
+    g.on('countdown', (n) => { $('center-msg').textContent = n > 0 ? n : ''; });
+    g.on('go', () => { $('center-msg').textContent = t('hud.go'); setTimeout(() => { $('center-msg').textContent = ''; }, 700); });
+    g.on('timeUp', () => { $('center-msg').textContent = t('hud.timeUp'); setTimeout(() => { $('center-msg').textContent = ''; }, 1200); });
+    g.on('results', (s) => this.showResults(s));
+    g.on('start', () => { this.updateHud(); this.renderMissionList(g.lastScore); });
+  }
+
+  refreshAll() {
+    applyTranslations();
+    this.renderDocks();
+    this.setCameraLabel(this.game.cameraRig.mode);
+    this.updateHud();
+    this.renderMissionList(this.game.lastScore);
+    $('menu-lang').value = getLanguage();
+    $('set-lang').value = getLanguage();
+  }
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+export { MATCH_TIME };
