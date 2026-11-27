@@ -27,12 +27,11 @@ npm start
 
 ### Публикация на GitHub Pages
 
-1. Загрузите проект в репозиторий GitHub (ветка `main`).
-2. Откройте **Settings → Pages → Build and deployment → Source: GitHub Actions**.
-3. Workflow `.github/workflows/pages.yml` опубликует сайт при каждом пуше в `main`.
+Игра опубликована: **https://tako-tair.github.io/miras2.8-game/**
 
-Все пути относительные, поэтому игра работает по адресу вида
-`https://<user>.github.io/<repo>/`. Это проверено в автотестах загрузкой из подкаталога.
+Workflow `.github/workflows/pages.yml` при каждом пуше в `main` прогоняет тесты и
+обновляет ветку `gh-pages`, из которой GitHub Pages раздаёт сайт
+(Settings → Pages → Deploy from a branch → `gh-pages`, корень).
 
 ### Параметры адресной строки
 
