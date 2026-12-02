@@ -28,6 +28,7 @@ try {
     page.on('console', (m) => { if (m.type() === 'error' && !m.text().includes('404')) errors.push(m.text()); });
     await page.goto(`http://localhost:${PORT}/?lang=en&quality=low&${query}`);
     await page.waitForFunction(() => window.__ui || /error/i.test(document.getElementById('load-text')?.textContent || ''), null, { timeout: 90000 });
+    await page.evaluate(() => window.__game?.setDifficulty('normal'));   // cases assume FLL rules unless they switch
     for (const c of cases) {
       const t0 = Date.now();
       try {

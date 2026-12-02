@@ -20,6 +20,8 @@ export class UI {
     this._bindRecords();
     this._bindGameEvents();
     this.minimap = new Minimap($('minimap'), game);
+    game.fx.robotRef = game.robot.position;
+    this._bindDifficulty();
     game.onFrame = (dt) => { if (this.settings.minimap && !$('hud').classList.contains('hidden')) this.minimap.draw(dt); };
     game.sound.setEnabled(this.settings.sound !== false);
     game.fx.setQuality(this.settings.quality);
@@ -118,6 +120,39 @@ export class UI {
     if (this.game.phase !== 'ended') this.game.setPaused(false);
   }
 
+  // --------------------------------------------------------- difficulty
+  _bindDifficulty() {
+    const set = (d) => {
+      this.settings.difficulty = d; this.save();
+      this.game.setDifficulty(d);
+      [...$('diff-seg').children].forEach((x) => x.classList.toggle('active', x.dataset.diff === d));
+    };
+    set(this.settings.difficulty === 'normal' ? 'normal' : 'easy');
+    $('diff-seg').addEventListener('click', (e) => { const b = e.target.closest('button[data-diff]'); if (b) set(b.dataset.diff); });
+  }
+
+  /** Easy mode: nearest unfinished mission -> navigator arrow + hint text. */
+  updateGoal() {
+    const g = this.game, el = $('goal-hint');
+    const on = g.easy && g.phase === 'running' && g.lastScore;
+    if (!on) { el.classList.add('hidden'); g.fx.guideTarget = null; return; }
+    const pts = Object.fromEntries(g.lastScore.missions.map((m) => [m.id, m]));
+    let best = null, bd = Infinity;
+    for (const def of g.missionDefs) {
+      const m = pts[def.id];
+      if (!m || m.points >= m.max || def.id === 'm10') continue;
+      if (def.id === 'm14' && !(pts.m02?.points > 0)) continue;
+      const p = g.missions.focusOf(def, g.config);
+      const d = Math.hypot(p.x - g.robot.position.x, p.z - g.robot.position.z);
+      if (d < bd) { bd = d; best = { def, p }; }
+    }
+    if (!best) { el.classList.add('hidden'); g.fx.guideTarget = null; return; }
+    g.fx.guideTarget = best.p;
+    const html = `🎯 <b>${String(best.def.number).padStart(2, '0')} ${t('missions.' + best.def.id + '.name')}</b> — ${t('missions.' + best.def.id + '.hint')}`;
+    if (el.innerHTML !== html) el.innerHTML = html;
+    el.classList.remove('hidden');
+  }
+
   // ---------------------------------------------------------------- HUD
   _bindHud() {
     $('btn-menu').onclick = () => this.openMenu();
@@ -151,7 +186,8 @@ export class UI {
 
   updateHud() {
     const g = this.game;
-    $('hud-mode').textContent = t('mode.' + g.mode);
+    $('hud-mode').textContent = t('mode.' + g.mode) + ' · ' + t(g.easy ? 'diff.easy' : 'diff.normal');
+    this.updateGoal();
     const timer = $('hud-timer');
     if (g.mode === 'competition') {
       const s = Math.ceil(g.timeLeft);
@@ -172,8 +208,8 @@ export class UI {
     $('attach-state').textContent = st.action ? t('attachState.' + st.action) : '—';
     const home = g.robotHome();
     const hm = $('attach-home');
-    hm.textContent = home ? t('attach.inHome') : t('attach.notHome');
-    hm.classList.toggle('ok', !!home);
+    hm.textContent = g.easy ? t('attach.anywhere') : home ? t('attach.inHome') : t('attach.notHome');
+    hm.classList.toggle('ok', !!home || g.easy);
     // fps
     if (this.settings.showFps) {
       const info = g.renderer.info.render;
@@ -341,7 +377,7 @@ export class UI {
   _recordsTable(list) {
     const lang = getLanguage();
     return `<table><thead><tr><th>#</th><th>${t('records.team')}</th><th class="num">${t('hud.score')}</th><th>${t('records.date')}</th></tr></thead><tbody>${
-      list.map((r, i) => `<tr><td>${i + 1}</td><td>${escapeHtml(r.name)}</td><td class="num"><b>${r.score}</b></td><td class="muted">${new Date(r.date || r.created_at).toLocaleString(lang)}</td></tr>`).join('')
+      list.map((r, i) => `<tr><td>${i + 1}</td><td>${escapeHtml(r.name)}${r.difficulty ? `<span class="rec-tag ${r.difficulty}">${t(r.difficulty === 'easy' ? 'diff.easy' : 'diff.normal')}</span>` : ''}</td><td class="num"><b>${r.score}</b></td><td class="muted">${new Date(r.date || r.created_at).toLocaleString(lang)}</td></tr>`).join('')
     }</tbody></table>`;
   }
 
@@ -356,7 +392,7 @@ export class UI {
     $('res-record').textContent = '';
     if (this.game.mode === 'competition') {
       const missions = Object.fromEntries(score.missions.map((m) => [m.id, m.points]));
-      const res = await leaderboard.submit({ name: this.settings.team, score: score.total, missions, tokens: score.tokens, version: VERSION });
+      const res = await leaderboard.submit({ name: this.settings.team, score: score.total, missions, tokens: score.tokens, version: VERSION, difficulty: this.game.config.difficulty });
       $('res-record').textContent = res.isBest ? t('results.newRecord') : res.rank ? t('results.rank', { rank: res.rank }) : '';
       if (res.isBest) { this.game.sound.record(); for (let i = 0; i < 4; i++) setTimeout(() => this.game.fx.burst((Math.random() - 0.5) * 1.4, 0.1, (Math.random() - 0.5) * 0.8, 70), i * 350); }
       this.updateBest();

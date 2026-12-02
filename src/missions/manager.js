@@ -79,7 +79,7 @@ export class MissionManager {
   }
 
   /** Creates physics + logic for all missions (called on every restart). */
-  build(physics, ground) {
+  build(physics, ground, options = {}) {
     this.instances = [];
     this.shared = {};
     for (const def of this.defs) {
@@ -92,6 +92,7 @@ export class MissionManager {
         });
         // keep detached dynamic nodes findable across restarts
         kits[key]._nodeCache = entry.dynamicNodes;
+        kits[key].easy = !!options.easy;
       }
       const kit = kits.main || Object.values(kits)[0];
       kit.kits = kits;

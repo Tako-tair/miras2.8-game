@@ -176,6 +176,40 @@ export class MissionKit {
     for (const j of this.joints) if (j.ratchet) j.applyRatchet();
   }
 
+  // ------------------------------------------------------- easy-mode helpers
+  /** True if any collider of the body touches the robot or its attachment. */
+  touchingEquipment(body) {
+    for (const c of collidersOf(body)) {
+      for (const o of this.physics.contactsOf(c, 0.003)) {
+        const k = this.physics.info(o)?.kind;
+        if (k === 'robot' || k === 'attach') return true;
+      }
+    }
+    return false;
+  }
+
+  /** True while the gripper holds this body. */
+  isHeld(body) {
+    return collidersOf(body).some((c) => c.collisionGroups() === COLLISION.held);
+  }
+
+  /** Let a body drop through fixed model parts onto the mat (easy-mode assist). */
+  dropThroughModels(body) {
+    for (const c of collidersOf(body)) c.setCollisionGroups(COLLISION.loose);
+    body.wakeUp();
+  }
+
+  /** Teleport a loose body to a placement-local point (easy-mode "snap" assist). */
+  snapTo(body, local, yaw = 0) {
+    const p = this.place.point(local);
+    const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), this.place.ry + yaw);
+    body.setTranslation({ x: p.x, y: p.y, z: p.z }, true);
+    body.setRotation({ x: q.x, y: q.y, z: q.z, w: q.w }, true);
+    body.setLinvel({ x: 0, y: 0, z: 0 }, true);
+    body.setAngvel({ x: 0, y: 0, z: 0 }, true);
+    this.physics.snap(body);
+  }
+
   // ---------------------------------------------------------------- queries
   touchingMat(body) { return this.physics.bodiesTouching(body, this.ground); }
   touching(a, b) { return this.physics.bodiesTouching(a, b); }

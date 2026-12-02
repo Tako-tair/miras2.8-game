@@ -27,7 +27,8 @@
     "settings": "Settings",
     "help": "How to play",
     "legal": "Unofficial project by team Miras Robotics. FIRST®, FIRST® LEGO® League and BIOGLOW™ are trademarks of FIRST and the LEGO Group. Points follow the 2026 Robot Game Rulebook.",
-    "best": "🏆 Best: {score} — {name}"
+    "best": "🏆 Best: {score} — {name}",
+    "difficulty": "Difficulty"
   },
   "mode": {
     "training": "Training",
@@ -69,7 +70,8 @@
     "lift": "Lift",
     "state": "State",
     "inHome": "Robot is in home: attachments can be swapped (1/2/3)",
-    "notHome": "Attachments can only be swapped in home"
+    "notHome": "Attachments can only be swapped in home",
+    "anywhere": "Easy mode: swap attachments anywhere (1/2/3)"
   },
   "attachState": {
     "extended": "extended",
@@ -344,10 +346,16 @@
     "t1": "Shift = slow precise mode: perfect for levers and the gripper.",
     "t2": "Raise the pusher with E to reach high levers.",
     "t3": "Lifter: raise the fork while driving forward to tip objects over.",
-    "t4": "Attachments can only be swapped in home — plan your route!",
+    "t4": "Swap attachments with 1/2/3 (in Normal mode only in home).",
     "t5": "H brings the robot home, but outside home it costs a precision token.",
     "t6": "Click a mission in the list and the camera flies to it.",
     "t7": "Missions marked ⊘ must not touch the robot at the end of the match.",
     "t8": "The seeds from mission 2 can be delivered to the mission 14 station."
+  },
+  "diff": {
+    "easy": "Easy",
+    "easyDesc": "For kids: guide arrow and mission helpers",
+    "normal": "Normal (FLL)",
+    "normalDesc": "Rules as in a real competition"
   }
 }

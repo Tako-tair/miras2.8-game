@@ -18,7 +18,11 @@ export default {
   build(kit) {
     const branch = kit.fixed(SPEC.branch, { name: 'branch', friction: 0.5 });
     const vine = kit.dynamic('vine', { boxes: SPEC.vine.boxes, mass: SPEC.vine.mass, friction: 0.5, pos: SPEC.vine.pos, angularDamping: 0.6 });
+    let dropped = false;
     return {
+      update() {
+        if (kit.easy && !dropped && kit.touchingEquipment(vine)) { dropped = true; kit.dropThroughModels(vine); }
+      },
       state() { return { onMat: kit.touchingMat(vine), onBranch: kit.touching(vine, branch) }; },
       score() { return [{ id: 'vine', points: 30, done: kit.touchingMat(vine) }]; },
     };

@@ -98,6 +98,7 @@ export const CASES = [
 // ------------------------------------------------------------ missions
 import { STAGE2 } from './missions-stage2.mjs';
 import { STAGE3 } from './missions-stage3.mjs';
+import { EASY } from './easy-mode.mjs';
 
 CASES.push(
   {
@@ -164,3 +165,4 @@ for (const id of ['m01', 'm02', 'm03', 'm04', 'm05', 'm06', 'm07', 'm08', 'm09',
     check: (r) => (r.ids.length === 1 && r.items > 0 && r.total >= 70) || 'module failed in isolation',
   });
 }
+CASES.push(...EASY);

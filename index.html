@@ -80,6 +80,7 @@
     </div>
 
     <canvas id="minimap" width="480" height="272"></canvas>
+    <div id="goal-hint" class="goal hidden"></div>
     <div id="center-msg"></div>
     <div id="toast"></div>
     <div id="fps" class="hidden"></div>
@@ -107,6 +108,11 @@
           <div class="seg" id="mode-seg">
             <button data-mode="training" class="active"><b data-i18n="mode.training">Тренировка</b><small data-i18n="mode.trainingDesc">Без ограничения времени</small></button>
             <button data-mode="competition"><b data-i18n="mode.competition">Соревнование</b><small data-i18n="mode.competitionDesc">150 секунд, подсчёт и рекорд</small></button>
+          </div>
+          <h4 data-i18n="menu.difficulty">Сложность</h4>
+          <div class="seg" id="diff-seg">
+            <button data-diff="easy" class="active"><b data-i18n="diff.easy">Лёгкий</b><small data-i18n="diff.easyDesc">Для детей: подсказки и помощь</small></button>
+            <button data-diff="normal"><b data-i18n="diff.normal">Обычный (FLL)</b><small data-i18n="diff.normalDesc">Правила как на соревновании</small></button>
           </div>
           <h4 data-i18n="menu.launch">Зона запуска</h4>
           <div class="seg small" id="side-seg">

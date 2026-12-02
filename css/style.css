@@ -156,6 +156,15 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .progress { height: 6px; border-radius: 4px; background: rgba(255,255,255,.08); overflow: hidden; margin: 18px 0 10px; }
 #load-fill { height: 100%; width: 0; background: var(--green); transition: width .2s; }
 
+/* easy-mode goal hint */
+.goal { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); max-width: min(620px, calc(100% - 640px)); min-width: 280px;
+  padding: 9px 16px; border-radius: 14px; background: var(--panel); border: 1px solid rgba(57,226,122,.45); font-size: 14px; line-height: 1.35;
+  box-shadow: 0 0 20px rgba(57,226,122,.18); text-align: center; }
+.goal b { color: var(--green); }
+@media (max-width: 1100px) { .goal { bottom: 190px; max-width: calc(100% - 40px); } }
+.rec-tag { font-size: 10.5px; padding: 1px 6px; border-radius: 6px; margin-left: 6px; border: 1px solid var(--line); color: var(--muted); }
+.rec-tag.easy { color: var(--green); border-color: rgba(57,226,122,.4); }
+
 /* floating score labels */
 .fx-label { position: absolute; left: 0; top: 0; pointer-events: none; font-weight: 800; font-size: 30px; color: var(--green);
   text-shadow: 0 0 14px rgba(57,226,122,.85), 0 2px 0 rgba(0,0,0,.6); white-space: nowrap; will-change: transform, opacity; }

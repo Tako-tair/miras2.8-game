@@ -37,7 +37,7 @@ export default {
         prevPos = pos;
         if (!arrived && pos >= A.travel - 0.002) {
           arrived = true;
-          if (v > A.gentleSpeed && !scattered) {
+          if (!kit.easy && v > A.gentleSpeed && !scattered) {
             scattered = true;
             const k = Math.min(3, v / A.gentleSpeed);
             frags.forEach((f, i) => {

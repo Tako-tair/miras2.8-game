@@ -25,6 +25,8 @@ export const COLLISION = {
   attach: groups(G.ATTACH, G.STATIC | G.OBJECT),
   object: groups(G.OBJECT, G.GROUND | G.STATIC | G.ROBOT | G.ATTACH | G.OBJECT | G.HELD),
   held: groups(G.HELD, G.GROUND | G.STATIC | G.OBJECT),
+  // easy-mode: falls through fixed model parts but still lands on the mat
+  loose: groups(G.OBJECT, G.GROUND | G.ROBOT | G.ATTACH | G.OBJECT | G.HELD),
 };
 
 const _v = new THREE.Vector3();

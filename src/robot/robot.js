@@ -29,6 +29,8 @@ export class Robot {
     this.body = null;
     this.physics = null;
     this.enabled = true;
+    this.speedScale = 1;   // difficulty: easy mode drives a bit slower and turns gentler
+    this.turnScale = 1;
     this.cmdL = 0; this.cmdR = 0;   // commanded wheel surface speeds (m/s)
     this.wheelAngleL = 0; this.wheelAngleR = 0;
     this.speed = 0; this.turnRate = 0;
@@ -103,11 +105,11 @@ export class Robot {
     let throttle = 0, steer = 0, lift = 0;
     if (this.enabled) { throttle = input.throttle; steer = input.steer; lift = input.lift; }
     const slow = input.precise ? ROBOT.preciseFactor : 1;
-    const vmax = ROBOT.maxSpeed * slow;
+    const vmax = ROBOT.maxSpeed * slow * this.speedScale;
     const half = ROBOT.track / 2;
     // command -> wheel targets
     const v = throttle * vmax;
-    const w = steer * ROBOT.maxTurnRate * slow * (throttle !== 0 ? 0.75 : 1);
+    const w = steer * ROBOT.maxTurnRate * this.turnScale * slow * (throttle !== 0 ? 0.75 : 1);
     let tl = v - w * half, tr = v + w * half;
     const m = Math.max(Math.abs(tl), Math.abs(tr));
     if (m > vmax) { tl *= vmax / m; tr *= vmax / m; }

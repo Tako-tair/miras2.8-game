@@ -30,7 +30,19 @@ export default {
       const inside = seeds.filter(contained);
       return { inside: inside.length, onMat: inside.filter((s) => kit.touchingMat(s)).length, total: seeds.length };
     };
+    const snapped = new Set();
     return {
+      update() {
+        if (!kit.easy) return;
+        (kit.shared.seeds || []).forEach((s, i) => {
+          if (snapped.has(i) || kit.isHeld(s) || contained(s)) return;
+          const p = s.translation(), c = kit.place.pos;
+          if (Math.hypot(p.x - c.x, p.z - c.z) < 0.09 && p.y < 0.15) {
+            snapped.add(i);
+            kit.snapTo(s, [-0.025 + i * 0.025, 0.012, i % 2 ? 0.021 : -0.021]);
+          }
+        });
+      },
       state: count,
       note() { return kit.shared.seeds ? null : 'notes.m14needsSeeds'; },
       score() {

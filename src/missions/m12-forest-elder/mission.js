@@ -24,6 +24,7 @@ export default {
     const hinge = kit.revolute(base, cane, C.pivot, [-1, 0, 0], { limits: C.limits, friction: 0.0004, ratchet: true });
     const tie = kit.dynamic('tie', { boxes: T.boxes, mass: T.mass, friction: 0.5, pos: T.pos, angularDamping: 0.5 });
     const post = kit.place.point(SPEC.post[0].c);
+    let caneAuto = false, tieSnapped = false;
     const aroundPost = () => {
       const p = tie.translation();
       const q = tie.rotation();
@@ -34,6 +35,17 @@ export default {
       return Math.abs(v.x) < lim && Math.abs(v.z) < lim && p.y < SPEC.postTop && kit.upDot(tie) > 0.8;
     };
     return {
+      update() {
+        if (!kit.easy) return;
+        if (!caneAuto && hinge.angle() > 0.6) { caneAuto = true; hinge.drive(C.limits[1], 0.08, 0.012); cane.wakeUp(); }
+        if (!tieSnapped && !kit.isHeld(tie)) {
+          const p = tie.translation();
+          if (Math.hypot(p.x - post.x, p.z - post.z) < 0.06 && p.y < 0.12) {
+            tieSnapped = true;
+            kit.snapTo(tie, [SPEC.post[0].c[0], 0.006, SPEC.post[0].c[2]]);
+          }
+        }
+      },
       state() { return { cane: hinge.angle(), caneTouchesTree: kit.touching(cane, trunk), tieAround: aroundPost() }; },
       score() {
         return [

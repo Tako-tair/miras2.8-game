@@ -31,7 +31,7 @@ export default {
     const keystone = kk.dynamic('keystone', { boxes: SPEC.keystone.boxes, mass: SPEC.keystone.mass, friction: 0.7, pos: [0, 0, 0] });
     // the keystone species is team equipment (No Equipment Constraint of other missions)
     (kit.shared.equipment ||= []).push(...kk.colliders.slice(before));
-    let best = 0;
+    let best = 0, snapped = false;
     const R = SPEC.platformRect;
     const onPlatform = () => {
       const p = keystone.translation();
@@ -40,6 +40,10 @@ export default {
     };
     return {
       update() {
+        if (kit.easy && !snapped && !kk.isHeld(keystone)) {
+          const p = keystone.translation(), c = kit.place.point([R.x, 0, R.z]);
+          if (Math.hypot(p.x - c.x, p.z - c.z) < 0.08 && p.y < 0.14) { snapped = true; kit.snapTo(keystone, [R.x, R.top + 0.001, R.z]); }
+        }
         const la = leverHinge.angle();
         if (la > best + 0.01) { best = la; treeHinge.drive(T.target * Math.min(1, best / L.full), T.drive[0], T.drive[1]); }
       },

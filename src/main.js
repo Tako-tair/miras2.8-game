@@ -6,7 +6,7 @@ import { UI } from './ui/ui.js';
 const SETTINGS_KEY = 'miras-bioglow.settings.v1';
 const DEFAULTS = {
   quality: 'medium', autoRes: true, showFps: false, camera: 'follow',
-  fov: 50, followDistance: 0.55, smoothing: 6, team: 'Miras Robotics', sound: true, minimap: true,
+  fov: 50, followDistance: 0.55, smoothing: 6, team: 'Miras Robotics', sound: true, minimap: true, difficulty: 'easy',
 };
 
 function loadSettings() {

@@ -31,10 +31,11 @@ export default {
     const camHinge = kit.revolute(tree, cam, C.pivot, [-1, 0, 0], { limits: C.limits, spring: { target: 0, stiffness: C.latch[0], damping: C.latch[1] } });
     const seed = kit.dynamic('seed', { boxes: [{ ball: true, r: SPEC.seed.r }], mass: SPEC.seed.mass, friction: 0.6, pos: SPEC.seed.pos });
     kit.shared.tree = tree;
-    let best = 0, released = false;
+    let best = 0, released = false, seedDropped = false;
     lift.drive(0, P.drive[0], P.drive[1]);
     return {
       update() {
+        if (kit.easy && !seedDropped && kit.touchingEquipment(seed)) { seedDropped = true; kit.dropThroughModels(seed); }
         const la = leverHinge.angle();
         if (la > best + 0.01) {
           best = la;

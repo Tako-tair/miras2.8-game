@@ -26,7 +26,9 @@ export default {
     const rock = kit.dynamic('rock', { boxes: SPEC.rock.boxes, mass: SPEC.rock.mass, friction: 0.3, angularDamping: 0.8 });
     const rockHinge = kit.revolute(base, rock, SPEC.rock.pivot, [0, 0, 1], { limits: SPEC.rock.limits });
     const lever = kit.dynamic('lever', { boxes: L.boxes, mass: L.mass, friction: 0.4, angularDamping: 0.8 });
-    const leverHinge = kit.revolute(base, lever, L.pivot, [0, 0, 1], { limits: L.limits });
+    // easy mode: the lever cannot pass the over-centre point, so the rock always comes back
+    const leverHinge = kit.revolute(base, lever, L.pivot, [0, 0, 1], { limits: kit.easy ? [0, 0.95] : L.limits });
+    const releaseAngle = kit.easy ? 0.4 : SPEC.releaseAngle;
     const flag = kit.dynamic('flag', { boxes: SPEC.flag.boxes, mass: SPEC.flag.mass, friction: 0.5, angularDamping: 0.4 });
     const flagHinge = kit.revolute(base, flag, SPEC.flag.pivot, [1, 0, 0], {
       limits: SPEC.flag.limits, spring: { target: 0, ...SPRING.latch },
@@ -46,7 +48,7 @@ export default {
         if (!lever.isSleeping() || !rock.isSleeping()) {
           rockHinge.drive(Math.min(SPEC.rock.limits[1], Math.max(0, la * L.ratio)), SPEC.rock.gear[0], SPEC.rock.gear[1]);
         }
-        if (!released && rockHinge.angle() > SPEC.releaseAngle) {
+        if (!released && rockHinge.angle() > releaseAngle) {
           released = true;
           flagHinge.free(0.00005);
           flag.wakeUp();

@@ -19,6 +19,7 @@ export class LocalProvider {
       tokens: entry.tokens,
       date: new Date().toISOString(),
       version: entry.version,
+      difficulty: entry.difficulty || 'normal',
     };
     list.push(rec);
     list.sort((a, b) => b.score - a.score || a.date.localeCompare(b.date));

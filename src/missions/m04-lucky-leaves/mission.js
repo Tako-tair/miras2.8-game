@@ -23,6 +23,7 @@ export default {
     const nest = kit.fixed(SPEC.nest, { name: 'nest', friction: 0.6 });
     const K = SPEC.katydid;
     const katydid = kit.dynamic('katydid', { boxes: K.boxes, mass: K.mass, friction: 0.6, pos: K.pos });
+    if (kit.easy) kit.glue(nest, katydid);   // easy mode: the katydid cannot be knocked off
     const leaves = SPEC.leaves.map((l) => kit.dynamic(l.name, { boxes: l.boxes, mass: SPEC.leafMass, friction: 0.5, pos: l.pos }));
     const P = kit.place;
     const nestWorld = { x: P.pos.x, z: P.pos.z, w: SPEC.nestRect.w, d: SPEC.nestRect.d, ry: P.ry };

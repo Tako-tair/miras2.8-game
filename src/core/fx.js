@@ -45,6 +45,19 @@ export class Effects {
     this.rings = new Map();   // mission id -> ring mesh (mission fully completed)
     this.ringMat = new THREE.MeshBasicMaterial({ color: 0x39e27a, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
     this.ringGeo = new THREE.RingGeometry(0.105, 0.118, 56);
+
+    // easy-mode navigator: a glowing arrow above the robot pointing to the next mission
+    const gm = new THREE.MeshBasicMaterial({ color: 0x39ff7a });
+    const head = new THREE.Mesh(new THREE.ConeGeometry(0.034, 0.07, 16), gm);
+    head.rotation.x = -Math.PI / 2; head.position.z = -0.06;
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.06, 10), gm);
+    shaft.rotation.x = -Math.PI / 2; shaft.position.z = 0.0;
+    this.guide = new THREE.Group();
+    this.guide.add(head, shaft);
+    this.guide.visible = false;
+    this.guideTarget = null;
+    this.robotRef = null;
+    renderer.scene.add(this.guide);
   }
 
   /** Bioluminescent fireflies drifting over the rainforest (one draw call). */
@@ -123,6 +136,15 @@ export class Effects {
   }
 
   update(dt, camera, time) {
+    // navigator arrow
+    const r = this.robotRef, g = this.guideTarget;
+    if (r && g) {
+      const dx = g.x - r.x, dz = g.z - r.z, d = Math.hypot(dx, dz);
+      this.guide.visible = d > 0.22;
+      this.guide.position.set(r.x, 0.17 + Math.sin(time * 4) * 0.012, r.z);
+      this.guide.scale.setScalar(1 + 0.12 * Math.sin(time * 6));
+      this.guide.rotation.y = Math.atan2(-dx, -dz);
+    } else this.guide.visible = false;
     // fireflies
     const fp = this.fireflies.geometry.attributes.position;
     for (let i = 0; i < this.ff.length; i++) {

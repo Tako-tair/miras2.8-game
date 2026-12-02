@@ -21,9 +21,10 @@ export default {
   build(kit, kits) {
     const spider = kits.spider_place.dynamic('spider', { boxes: SPEC.spider.boxes, mass: SPEC.spider.mass, friction: 0.5, pos: [0, 0, 0] });
     const snail = kits.snail_place.dynamic('snail', { boxes: SPEC.snail.boxes, mass: SPEC.snail.mass, friction: 0.5, pos: [0, 0, 0] });
+    const tol = kits.spider_place.easy ? { distance: 0.03, angle: 0.35 } : SPEC.tolerance;
     const home = (body) => {
       const { d, angle } = kits.spider_place.displacement(body);
-      return d < SPEC.tolerance.distance && angle < SPEC.tolerance.angle;
+      return d < tol.distance && angle < tol.angle;
     };
     return {
       state() { return { spider: kits.spider_place.displacement(spider), snail: kits.snail_place.displacement(snail) }; },

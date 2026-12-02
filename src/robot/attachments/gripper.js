@@ -60,6 +60,8 @@ export class Gripper extends Attachment {
       .filter((b) => b && b.isDynamic() && !own.has(b.handle));
     const l = bodiesOf(L), r = bodiesOf(R);
     for (const b of l) if (r.some((x) => x.handle === b.handle)) return b;
+    // easy mode: one jaw touching is enough once the jaws are half closed
+    if (this.robot.easy && this.jawX < 0.035) return l[0] || r[0] || null;
     return null;
   }
 

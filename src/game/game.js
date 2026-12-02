@@ -17,6 +17,7 @@ import { Sound } from './audio.js';
 import { Achievements } from './achievements.js';
 
 export const MATCH_TIME = 150;   // 2.5 minutes (RGR)
+export const EASY_MATCH_TIME = 180;
 export const VERSION = '0.1.0';
 const STEP = 1 / 120;
 
@@ -46,7 +47,7 @@ export class Game {
     this.paused = true;
     this.timeLeft = MATCH_TIME;
     this.tokens = 6;
-    this.config = { side: 'left', docks: { mine: 'm15', city: 'm14', farm: 'm13' }, team: 'Miras Robotics' };
+    this.config = { side: 'left', docks: { mine: 'm15', city: 'm14', farm: 'm13' }, team: 'Miras Robotics', difficulty: settings.difficulty || 'easy' };
     this.listeners = {};
     this.lastScore = null;
     this.simTime = 0;
@@ -75,6 +76,7 @@ export class Game {
     this.cameraRig.setFov(this.settings.fov);
     this.field = new Field(this.renderer);
     this.fx = new Effects(this.renderer, document.getElementById('hud'));
+    this.fx.robotRef = null;
     onProgress?.(0.15, 'models');
     this.robot = new Robot(this.renderer);
     await this.robot.load(this.assets);
@@ -102,12 +104,16 @@ export class Game {
     this.physics.create();
     const ground = this.field.createPhysics(this.physics);
     this.ground = ground;
-    this.missions.build(this.physics, ground);
+    const easy = this.easy;
+    this.missions.build(this.physics, ground, { easy });
+    this.robot.easy = easy;
+    this.robot.speedScale = easy ? 0.85 : 1;
+    this.robot.turnScale = easy ? 0.7 : 1;
     this.robot.enabled = true;
     this.robot.createPhysics(this.physics, START[this.config.side]);
     this.robot.attachment?.reset();
     this.tokens = 6;
-    this.timeLeft = MATCH_TIME;
+    this.timeLeft = this.matchTime;
     this.simTime = 0;
     this.lastScore = null;
     this.acc = 0;
@@ -274,7 +280,7 @@ export class Game {
   swapAttachment(type) {
     if (!type || type === this.robot.attachmentType) return;
     if (this.phase === 'ended') return;
-    if (!this.robotHome()) { this.emit('toast', { key: 'toast.swapHomeOnly', warn: true }); this.sound.warn(); return; }
+    if (!this.easy && !this.robotHome()) { this.emit('toast', { key: 'toast.swapHomeOnly', warn: true }); this.sound.warn(); return; }
     this.robot.setAttachment(type);
     this.usedAttachments.add(type);
     this.sound.click();
@@ -290,9 +296,10 @@ export class Game {
     const heldOutside = held && !this._bodyInHome(held);
     let side = this.config.side;
     if (!home) {
-      if (this.tokens > 0 && this.mode === 'competition') { this.tokens--; this.sound.warn(); }
+      if (this.tokens > 0 && this.mode === 'competition' && !this.easy) { this.tokens--; this.sound.warn(); }
       side = partly || this.config.side;
-      this.emit('toast', { key: this.mode === 'competition' ? 'toast.tokenLost' : 'toast.interrupted', warn: this.mode === 'competition' });
+      const lost = this.mode === 'competition' && !this.easy;
+      this.emit('toast', { key: lost ? 'toast.tokenLost' : 'toast.interrupted', warn: lost });
     } else {
       side = home;
     }
@@ -362,6 +369,11 @@ export class Game {
   }
 
   get launchAreas() { return LAUNCH; }
+
+  /** 'easy' (default, for kids) or 'normal' (FLL rules as written). */
+  get easy() { return this.config.difficulty !== 'normal'; }
+  get matchTime() { return this.easy ? EASY_MATCH_TIME : MATCH_TIME; }
+  setDifficulty(d) { this.config.difficulty = d === 'normal' ? 'normal' : 'easy'; }
 
   /** Training helper: put the robot in front of a mission with a suitable attachment. */
   practice(id) {

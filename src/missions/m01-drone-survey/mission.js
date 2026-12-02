@@ -31,7 +31,7 @@ export default {
     const lbase = lk.fixed(SPEC.lidarBase, { name: 'lidarBase' });
     const map = lk.dynamic('map', { boxes: M.boxes, mass: M.mass, friction: 0.5, pos: M.pivot, angularDamping: 0.3 });
     const mapHinge = lk.revolute(lbase, map, M.pivot, [0, 0, 1], { limits: M.limits, friction: 0.0005 });
-    let launched = false;
+    let launched = false, autoFlip = false;
 
     const markerInArea = () => {
       const p = lk.point(map, M.marker);
@@ -41,6 +41,11 @@ export default {
     };
     return {
       update() {
+        if (kit.easy && !autoFlip && mapHinge.angle() > 0.85) {
+          autoFlip = true;                     // easy mode: the map finishes the flip by itself
+          mapHinge.drive(M.limits[1], 0.06, 0.012);
+          map.wakeUp();
+        }
         if (!launched && leverHinge.angle() > L.trigger) {
           launched = true;
           slide.drive(D.travel, D.lift[0], D.lift[1]);
