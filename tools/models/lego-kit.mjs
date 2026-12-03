@@ -5,6 +5,7 @@
 
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { LEGO_COLORS } from '../../src/core/lego-colors.js';
 
 export const S = 0.008;   // stud pitch, m
@@ -68,7 +69,10 @@ export class Builder {
 
   // ---- primitives (sizes in metres, position = centre) ------------------
   box(w, h, d, color, x = 0, y = 0, z = 0) {
-    this._add(color, new THREE.BoxGeometry(w, h, d), new THREE.Matrix4().makeTranslation(x, y, z));
+    // LEGO elements have softly rounded edges that catch highlights; tiny parts stay plain boxes
+    const m = Math.min(w, h, d);
+    const geo = m > 0.0025 ? new RoundedBoxGeometry(w, h, d, 1, Math.min(0.0007, m * 0.22)) : new THREE.BoxGeometry(w, h, d);
+    this._add(color, geo, new THREE.Matrix4().makeTranslation(x, y, z));
     return this;
   }
   cylinder(r, h, color, x = 0, y = 0, z = 0, axis = 'y', seg = 16, rTop = r) {

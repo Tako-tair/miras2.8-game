@@ -180,6 +180,7 @@ export class Game {
     if (this.phase === 'menu') this._menuOrbit(dt);
     else this.cameraRig.update(dt, this.robot.pose);
     this.renderer.tick(now / 1000);
+    this.field.animate(now / 1000);
     const driving = this.phase === 'running' && !this.paused && this.robot.enabled;
     this.sound.motor(driving ? this.robot.speed : 0, driving ? this.robot.turnRate : 0, driving ? this.input.lift : 0);
     this.onFrame?.(dt);

@@ -6,6 +6,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { buildRobot, buildPusher, buildLifter, buildGripper } from './models/robot.mjs';
+import { decorate } from './models/decor.mjs';
 
 // --- minimal browser shims needed by GLTFExporter in Node ---
 globalThis.FileReader = class {
@@ -55,6 +56,15 @@ for (const dir of (await readdir(missionsDir, { withFileTypes: true })).filter((
   if (only === 'robot') continue;
   const mod = await import(pathToFileURL(modelFile).href);
   const models = await mod.buildModels();
+  // decorative flora around the main placement (uses the footprint from spec.js)
+  const specFile = path.join(missionsDir, dir, 'spec.js');
+  if (existsSync(specFile)) {
+    const { SPEC } = await import(pathToFileURL(specFile).href);
+    for (const [name, obj] of Object.entries(models)) {
+      const main = obj.getObjectByName('main');
+      if (main && SPEC?.footprint) decorate(main, SPEC.footprint, parseInt(name.slice(1), 10) * 7919 + 13);
+    }
+  }
   for (const [name, obj] of Object.entries(models)) {
     await exportGLB(obj, path.join(out, 'missions', `${name}.glb`));
   }

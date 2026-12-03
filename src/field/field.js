@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { RAPIER, COLLISION } from '../core/physics.js';
 import { TABLE, MAT, STORAGE_W, FIELD_CONFIG } from './layout.js';
-import { createMatTexture } from './mat-texture.js';
+import { createMatTexture, createRiverMask, createCausticTexture } from './mat-texture.js';
 
 export class Field {
   constructor(renderer) {
@@ -124,11 +124,30 @@ export class Field {
       this.matMesh.receiveShadow = true;
       this.matMesh.name = 'mat';
       this.group.add(this.matMesh);
+      // animated water shimmer over the rivers (one transparent draw call)
+      const caustic = createCausticTexture(256);
+      caustic.repeat.set(9, 5);
+      const water = new THREE.Mesh(geo.clone(), new THREE.MeshBasicMaterial({
+        map: caustic, alphaMap: createRiverMask(1024), transparent: true, depthWrite: false,
+        blending: THREE.AdditiveBlending, opacity: 0.85,
+      }));
+      water.position.y = 0.0012;
+      water.name = 'water';
+      this.water = water;
+      this.group.add(water);
     } else {
       this.matMesh.material.map.dispose();
       this.matMesh.material.map = tex;
       this.matMesh.material.needsUpdate = true;
     }
+  }
+
+  /** Moves the water highlights (called every frame). */
+  animate(time) {
+    if (!this.water) return;
+    const m = this.water.material.map;
+    m.offset.set(time * 0.018, time * 0.011);
+    this.water.material.opacity = 0.65 + 0.2 * Math.sin(time * 1.3);
   }
 
   /** Static physics for the table. Returns the ground collider. */

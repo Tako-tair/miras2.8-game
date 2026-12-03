@@ -47,13 +47,18 @@ export class Effects {
     this.ringGeo = new THREE.RingGeometry(0.105, 0.118, 56);
 
     // easy-mode navigator: a glowing arrow above the robot pointing to the next mission
-    const gm = new THREE.MeshBasicMaterial({ color: 0x39ff7a });
-    const head = new THREE.Mesh(new THREE.ConeGeometry(0.034, 0.07, 16), gm);
-    head.rotation.x = -Math.PI / 2; head.position.z = -0.06;
-    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.06, 10), gm);
-    shaft.rotation.x = -Math.PI / 2; shaft.position.z = 0.0;
+    // flat arrow lying above the robot, pointing towards -z (rotated to the target)
+    const shape = new THREE.Shape();
+    [[0, 0.065], [0.04, 0.012], [0.015, 0.012], [0.015, -0.045], [-0.015, -0.045], [-0.015, 0.012], [-0.04, 0.012]]
+      .forEach(([x, y], i) => (i ? shape.lineTo(x, y) : shape.moveTo(x, y)));
+    shape.closePath();
+    const arrowGeo = new THREE.ShapeGeometry(shape);
+    arrowGeo.rotateX(-Math.PI / 2);
+    const fill = new THREE.Mesh(arrowGeo, new THREE.MeshBasicMaterial({ color: 0x39ff7a, toneMapped: false, fog: false, side: THREE.DoubleSide }));
+    const edge = new THREE.Mesh(arrowGeo, new THREE.MeshBasicMaterial({ color: 0x06331a, toneMapped: false, fog: false, side: THREE.DoubleSide }));
+    edge.scale.setScalar(1.22); edge.position.y = -0.002;
     this.guide = new THREE.Group();
-    this.guide.add(head, shaft);
+    this.guide.add(edge, fill);
     this.guide.visible = false;
     this.guideTarget = null;
     this.robotRef = null;
@@ -140,9 +145,9 @@ export class Effects {
     const r = this.robotRef, g = this.guideTarget;
     if (r && g) {
       const dx = g.x - r.x, dz = g.z - r.z, d = Math.hypot(dx, dz);
-      this.guide.visible = d > 0.22;
-      this.guide.position.set(r.x, 0.17 + Math.sin(time * 4) * 0.012, r.z);
-      this.guide.scale.setScalar(1 + 0.12 * Math.sin(time * 6));
+      this.guide.visible = d > 0.22 && this.guideFollowOnly !== false;
+      this.guide.position.set(r.x, 0.14 + Math.sin(time * 4) * 0.01, r.z);
+      this.guide.scale.setScalar(1 + 0.1 * Math.sin(time * 6));
       this.guide.rotation.y = Math.atan2(-dx, -dz);
     } else this.guide.visible = false;
     // fireflies

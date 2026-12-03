@@ -218,3 +218,17 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 
 .try-btn { margin-left: 6px; width: 24px; height: 22px; border-radius: 7px; border: 1px solid rgba(57,226,122,.45); background: var(--green-dim); color: var(--green); cursor: pointer; font-size: 10px; line-height: 1; }
 .try-btn:hover { background: var(--green); color: #032010; }
+
+/* design polish */
+.m-ico { font-style: normal; margin-right: 6px; }
+#hud-score.bump { animation: bump .45s ease-out; }
+@keyframes bump { 0% { transform: scale(1); } 35% { transform: scale(1.35); text-shadow: 0 0 18px rgba(57,226,122,.9); } 100% { transform: scale(1); } }
+.stars { display: flex; justify-content: center; gap: 10px; margin: -4px 0 2px; }
+.star { font-size: 42px; color: rgba(255,255,255,.12); transform: scale(.6); opacity: 0; animation: starIn .5s forwards; }
+.star.on { color: #ffcc4d; text-shadow: 0 0 18px rgba(255,204,77,.8); }
+@keyframes starIn { to { transform: scale(1); opacity: 1; } }
+.menu-card, .panel, .topbar { box-shadow: 0 10px 30px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.04); }
+.menu-card { background: linear-gradient(180deg, rgba(18,34,26,.97), rgba(10,20,15,.97)); }
+.btn.primary { box-shadow: 0 0 18px rgba(57,226,122,.35); }
+.btn.primary:hover { box-shadow: 0 0 26px rgba(57,226,122,.6); }
+#mission-list li.full-mission { background: linear-gradient(90deg, rgba(57,226,122,.12), transparent); }

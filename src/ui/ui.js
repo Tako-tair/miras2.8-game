@@ -7,6 +7,7 @@ import { Minimap } from './minimap.js';
 import { ACHIEVEMENTS } from '../game/achievements.js';
 
 const $ = (id) => document.getElementById(id);
+const ICONS = { m01: '🚁', m02: '🌰', m03: '🪨', m04: '🍃', m05: '🌱', m06: '🐜', m07: '🍄', m08: '🌿', m09: '🔭', m10: '🕷️', m11: '🪟', m12: '🌳', m13: '🦎', m14: '🌾', m15: '🏠' };
 
 export class UI {
   constructor(game, settings, saveSettings) {
@@ -148,6 +149,7 @@ export class UI {
     }
     if (!best) { el.classList.add('hidden'); g.fx.guideTarget = null; return; }
     g.fx.guideTarget = best.p;
+    g.fx.guideFollowOnly = g.cameraRig.mode === 'follow';
     const html = `🎯 <b>${String(best.def.number).padStart(2, '0')} ${t('missions.' + best.def.id + '.name')}</b> — ${t('missions.' + best.def.id + '.hint')}`;
     if (el.innerHTML !== html) el.innerHTML = html;
     el.classList.remove('hidden');
@@ -264,7 +266,11 @@ export class UI {
     this._scorePopups(score);
     // rebuild the DOM only when something visible changed (keeps clicks reliable)
     const sig = getLanguage() + this.game.mode + JSON.stringify(score.missions.map((m) => [m.points, m.blocked, m.note, m.items.map((i) => [i.done, i.count])])) + score.inspection + score.tokenPoints;
-    $('hud-score').textContent = score.total;
+    const hs = $('hud-score');
+    if (hs.textContent !== String(score.total)) {
+      hs.textContent = score.total;
+      hs.classList.remove('bump'); void hs.offsetWidth; hs.classList.add('bump');
+    }
     if (!force && sig === this._listSig) return;
     this._listSig = sig;
     const list = $('mission-list');
@@ -275,11 +281,12 @@ export class UI {
       sum += m.points; max += m.max;
       const li = document.createElement('li');
       li.dataset.id = m.id;
+      if (m.points > 0 && m.points >= m.max) li.classList.add("full-mission");
       if (open.has(m.id)) li.classList.add('open');
       const def = this.game.missionDefs.find((d) => d.id === m.id);
       const nec = def?.noEquipmentConstraint ? `<span class="badge nec" title="${t('score.necHint')}">⊘</span>` : '';
       li.innerHTML = `<div class="m-head"><span class="m-num">${String(m.number).padStart(2, '0')}</span>
-        <span class="m-name">${t('missions.' + m.id + '.name')}${nec}</span>
+        <span class="m-name"><i class="m-ico">${ICONS[m.id] || ''}</i>${t('missions.' + m.id + '.name')}${nec}</span>
         <span class="m-pts ${m.points >= m.max ? 'full' : ''}">${m.points}/${m.max}</span>
         ${this.game.mode === 'training' ? `<button class="try-btn" data-try="${m.id}" title="${t('hud.tryHint')}">▶</button>` : ''}</div>
         <div class="m-items">${m.items.map((it) => `<div class="${it.done ? 'done' : ''}">${t('missions.' + m.id + '.items.' + it.id)}${it.count ? ` ×${it.count}` : ''} — ${it.points}${it.bonus ? '+' : ''}</div>`).join('')}</div>
@@ -383,8 +390,13 @@ export class UI {
 
   // ------------------------------------------------------------ results
   async showResults(score) {
-    $('res-score').textContent = score.total;
-    const cells = score.missions.map((m) => `<div class="res-cell${m.points ? ' got' : ''}"><span>${String(m.number).padStart(2, '0')} ${t('missions.' + m.id + '.name')}${m.blocked ? ' ⊘' : ''}</span><b>${m.points}</b></div>`).join('');
+    // animated count-up and stars
+    const el = $('res-score'), t0 = performance.now();
+    const step = (now) => { const k = Math.min(1, (now - t0) / 1200); el.textContent = Math.round(score.total * (1 - (1 - k) ** 3)); if (k < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+    const stars = score.total >= 300 ? 3 : score.total >= 200 ? 2 : score.total >= 100 ? 1 : 0;
+    $('res-stars').innerHTML = [0, 1, 2].map((i) => `<span class="star ${i < stars ? 'on' : ''}" style="animation-delay:${0.9 + i * 0.25}s">★</span>`).join('');
+    const cells = score.missions.map((m) => `<div class="res-cell${m.points ? ' got' : ''}"><span>${ICONS[m.id] || ''} ${String(m.number).padStart(2, '0')} ${t('missions.' + m.id + '.name')}${m.blocked ? ' ⊘' : ''}</span><b>${m.points}</b></div>`).join('');
     $('res-table').innerHTML = `<div class="res-grid">${cells}</div><table><tbody>
       <tr><td>${t('score.inspection')}</td><td class="num">${score.inspection}</td></tr>
       <tr><td>${t('score.tokens')} (${score.tokens})</td><td class="num">${score.tokenPoints}</td></tr>

@@ -5,6 +5,15 @@
 import * as THREE from 'three';
 import { MAT, LAUNCH, DOCKS, DOCK_SIZE, AREAS, LINES, LINE_W } from './layout.js';
 
+// River courses [points [x, z], width at start, width at end] (shared with the water shimmer mask).
+export const RIVERS = [
+  [[[-0.38, 0.57], [-0.27, 0.36], [-0.12, 0.18], [0.0, 0.10], [0.10, 0.06], [0.12, -0.05], [0.10, -0.18], [0.05, -0.30], [-0.02, -0.45], [-0.03, -0.57]], 0.07, 0.025],
+  [[[0.10, 0.06], [0.25, 0.05], [0.33, -0.05], [0.45, -0.10], [0.58, -0.16], [0.72, -0.20], [0.85, -0.26], [1.0, -0.30]], 0.05, 0.03],
+  [[[0.58, -0.16], [0.62, -0.30], [0.70, -0.42], [0.74, -0.57]], 0.03, 0.02],
+  [[[0.02, 0.57], [0.03, 0.40], [0.08, 0.25], [0.10, 0.06]], 0.035, 0.05],
+  [[[0.12, -0.05], [0.18, -0.20], [0.30, -0.28], [0.36, -0.45]], 0.025, 0.018],
+];
+
 function rng(seed) {
   let s = seed >>> 0;
   return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
@@ -98,11 +107,8 @@ export function createMatTexture(resolution = 2048, footprints = [], maxAnisotro
       }
     }
   };
-  river([[-0.38, 0.57], [-0.27, 0.36], [-0.12, 0.18], [0.0, 0.10], [0.10, 0.06], [0.12, -0.05], [0.10, -0.18], [0.05, -0.30], [-0.02, -0.45], [-0.03, -0.57]], 0.07, 0.025);
-  river([[0.10, 0.06], [0.25, 0.05], [0.33, -0.05], [0.45, -0.10], [0.58, -0.16], [0.72, -0.20], [0.85, -0.26], [1.0, -0.30]], 0.05, 0.03);
-  river([[0.58, -0.16], [0.62, -0.30], [0.70, -0.42], [0.74, -0.57]], 0.03, 0.02);
-  river([[0.02, 0.57], [0.03, 0.40], [0.08, 0.25], [0.10, 0.06]], 0.035, 0.05);
-  river([[0.12, -0.05], [0.18, -0.20], [0.30, -0.28], [0.36, -0.45]], 0.025, 0.018);
+
+  for (const [pts, w0, w1] of RIVERS) river(pts, w0, w1);
 
   // --- city (bottom right) ---
   g.fillStyle = '#9aa3a8';
@@ -239,4 +245,46 @@ function shade(hex, k) {
   const v = parseInt(hex.slice(1), 16);
   const c = (s) => Math.max(0, Math.min(255, Math.round(((v >> s) & 255) * k)));
   return `rgb(${c(16)},${c(8)},${c(0)})`;
+}
+
+/** White-on-black mask of the rivers (used as alphaMap for the animated water). */
+export function createRiverMask(resolution = 1024) {
+  const W = resolution, H = Math.round(resolution * MAT.d / MAT.w);
+  const cv = document.createElement('canvas');
+  cv.width = W; cv.height = H;
+  const g = cv.getContext('2d');
+  const sx = W / MAT.w;
+  const X = (x) => (x + MAT.w / 2) * sx, Z = (z) => (z + MAT.d / 2) * sx;
+  g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
+  g.strokeStyle = '#fff'; g.lineCap = 'round'; g.lineJoin = 'round';
+  for (const [pts, w0, w1] of RIVERS) {
+    for (let i = 1; i < pts.length; i++) {
+      const t = i / (pts.length - 1);
+      g.lineWidth = (w0 + (w1 - w0) * t) * 0.8 * sx;
+      g.beginPath(); g.moveTo(X(pts[i - 1][0]), Z(pts[i - 1][1])); g.lineTo(X(pts[i][0]), Z(pts[i][1])); g.stroke();
+    }
+  }
+  const tex = new THREE.CanvasTexture(cv);
+  return tex;
+}
+
+/** Tileable soft caustic pattern for moving highlights on the water. */
+export function createCausticTexture(size = 256) {
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = size;
+  const g = cv.getContext('2d');
+  g.fillStyle = '#000'; g.fillRect(0, 0, size, size);
+  const rand = rng(77);
+  for (let i = 0; i < 90; i++) {
+    const x = rand() * size, y = rand() * size, r = 4 + rand() * 16;
+    for (const [ox, oy] of [[0, 0], [size, 0], [-size, 0], [0, size], [0, -size]]) {
+      const gr = g.createRadialGradient(x + ox, y + oy, 0, x + ox, y + oy, r);
+      gr.addColorStop(0, 'rgba(190,240,255,0.55)'); gr.addColorStop(1, 'rgba(190,240,255,0)');
+      g.fillStyle = gr; g.beginPath(); g.arc(x + ox, y + oy, r, 0, Math.PI * 2); g.fill();
+    }
+  }
+  const tex = new THREE.CanvasTexture(cv);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
 }
