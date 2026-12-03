@@ -1,0 +1,361 @@
+{
+  "loading": {
+    "physics": "Starting Rapier physics…",
+    "models": "Loading models…",
+    "field": "Preparing the field…",
+    "ready": "Ready",
+    "error": "Start-up error:",
+    "noWebgl": "This browser does not support WebGL 2. Please use an up-to-date Chrome or Edge."
+  },
+  "common": {
+    "close": "Close",
+    "loading": "Loading…"
+  },
+  "menu": {
+    "subtitle": "Independent FLL game adaptation with manual robot control",
+    "mode": "Mode",
+    "launch": "Launch area",
+    "left": "Left",
+    "right": "Right",
+    "team": "Team",
+    "teamPlaceholder": "Team name",
+    "docks": "Docks for missions 13–15",
+    "docksHint": "Choose which model sits on each dock before the match. It is part of your strategy.",
+    "start": "Start",
+    "resume": "Resume",
+    "records": "Records",
+    "settings": "Settings",
+    "help": "How to play",
+    "legal": "Unofficial project by team Miras Robotics. FIRST®, FIRST® LEGO® League and BIOGLOW™ are trademarks of FIRST and the LEGO Group. Points follow the 2026 Robot Game Rulebook.",
+    "best": "🏆 Best: {score} — {name}",
+    "difficulty": "Difficulty"
+  },
+  "mode": {
+    "training": "Training",
+    "trainingDesc": "No time limit: explore missions and attachments",
+    "competition": "Competition",
+    "competitionDesc": "150-second match, automatic scoring and records"
+  },
+  "dock": {
+    "mine": "Mine",
+    "city": "City",
+    "farm": "Farm"
+  },
+  "hud": {
+    "time": "Time",
+    "score": "Score",
+    "tokens": "Tokens",
+    "tokensHint": "Precision tokens: lost when you interrupt the robot outside home",
+    "missions": "Missions",
+    "missionsShort": "Missions",
+    "camera": "Switch camera (C)",
+    "topView": "Top view (T)",
+    "restart": "Restart (R)",
+    "fullscreen": "Fullscreen (F)",
+    "menu": "Menu (Esc)",
+    "go": "GO!",
+    "timeUp": "TIME!",
+    "best": "Best",
+    "tryHint": "Try it: robot in front of the mission with the right attachment",
+    "tryToast": "Practice: {name}"
+  },
+  "camera": {
+    "follow": "Follow",
+    "free": "Free"
+  },
+  "attach": {
+    "pusher": "Pusher",
+    "lifter": "Lifter",
+    "gripper": "Gripper",
+    "lift": "Lift",
+    "state": "State",
+    "inHome": "Robot is in home: attachments can be swapped (1/2/3)",
+    "notHome": "Attachments can only be swapped in home",
+    "anywhere": "Easy mode: swap attachments anywhere (1/2/3)"
+  },
+  "attachState": {
+    "extended": "extended",
+    "retracted": "retracted",
+    "tilted": "tilted",
+    "flat": "flat",
+    "open": "open",
+    "closed": "closed",
+    "holding": "holding an object"
+  },
+  "controls": {
+    "title": "Controls",
+    "drive": "drive",
+    "precise": "slow precise mode",
+    "lift": "lower / raise mechanism",
+    "action": "attachment action",
+    "attach": "swap attachment (home only)",
+    "camera": "camera",
+    "top": "top view",
+    "interrupt": "interrupt and return robot home",
+    "restart": "restart",
+    "menu": "menu",
+    "mouse": "Mouse: drag to rotate the camera, wheel to zoom. In the free camera, right-drag pans."
+  },
+  "settings": {
+    "language": "Language",
+    "quality": "Graphics",
+    "low": "Low",
+    "medium": "Medium",
+    "high": "High",
+    "autoRes": "Lower the resolution when FPS drops",
+    "showFps": "Show FPS",
+    "cameraMode": "Camera",
+    "fov": "Field of view",
+    "followDist": "Camera distance",
+    "smoothing": "Camera smoothing",
+    "sound": "Sound",
+    "minimap": "Mini-map"
+  },
+  "records": {
+    "title": "Records",
+    "local": "This computer",
+    "online": "Online",
+    "empty": "No results yet. Play a match in Competition mode.",
+    "onlineSoon": "The shared online leaderboard is not connected yet. Results are only saved on this computer for now.",
+    "onlineError": "Could not load the online leaderboard.",
+    "team": "Team",
+    "date": "Date",
+    "clear": "Clear",
+    "confirmClear": "Delete all local records?",
+    "achievements": "Achievements",
+    "achCount": "Unlocked: {n} of {total}"
+  },
+  "results": {
+    "title": "Match over",
+    "again": "Play again",
+    "menu": "Main menu",
+    "newRecord": "New record!",
+    "rank": "Rank in records: {rank}"
+  },
+  "score": {
+    "inspection": "Equipment inspection",
+    "tokens": "Precision tokens",
+    "total": "Total",
+    "blocked": "0 points: the model is touching equipment (No Equipment Constraint)",
+    "necHint": "No Equipment Constraint: the model earns no points if it touches equipment at the end of the match"
+  },
+  "toast": {
+    "restarted": "Field reset",
+    "swapHomeOnly": "Swap attachments only when the robot is completely in home",
+    "tokenLost": "Interrupted outside home: −1 precision token",
+    "interrupted": "Robot returned home",
+    "rescued": "The robot fell off the table and was returned home",
+    "achievement": "🏅 Achievement: {name}"
+  },
+  "help": {
+    "title": "How to play",
+    "goalTitle": "Goal",
+    "goal": "Complete as many BIOGLOW missions as you can in a match. Points are based only on the actual position and state of the mission models, never on how close the robot gets.",
+    "robotTitle": "Robot",
+    "robot": "W/S or ↑/↓ drive forward/back, A/D or ←/→ turn. Hold Shift for slow precise driving. The robot accelerates and brakes smoothly and slows down when it pushes heavy objects.",
+    "attachmentsTitle": "Attachments",
+    "attachments": "Pusher: Q/E lower/raise the plate, Space extends it. Lifter: Q/E move the fork, Space tilts it. Gripper: Q/E move the arm, Space closes/opens the jaws and holds an object caught between them. Swap attachments with 1/2/3 only when the robot is completely in home.",
+    "homeTitle": "Home and interruptions",
+    "home": "Home is the launch area (quarter circle in a bottom corner) plus the storage strip next to it. H interrupts the robot and returns it home. In Competition, interrupting outside home costs one precision token and objects collected outside home are handed to the referee.",
+    "scoringTitle": "Scoring",
+    "scoring": "Mission points, precision tokens (6 tokens = 50 points) and the equipment inspection (20 points) follow the 2026 Robot Game Rulebook. Missions marked ⊘ score nothing if the model touches the robot at the end of the match.",
+    "modesTitle": "Modes",
+    "modes": "Training: no time limit, R resets the field, click a mission in the list to fly the camera to it. Competition: 150 seconds, the robot stops at the end and the result is saved to your records."
+  },
+  "missions": {
+    "m01": {
+      "name": "Drone Survey",
+      "hint": "Push the yellow launch lever on the north side of the red block south so the drone climbs the cables. Flip the LiDAR map over its hinge onto the survey area.",
+      "items": {
+        "drone": "Drone is no longer touching the mat",
+        "map": "Bonus: LiDAR map flipped, scan marker in the survey area"
+      }
+    },
+    "m02": {
+      "name": "Exploding Seeds",
+      "hint": "Push the trigger lever at the base of the stalk to release the seeds.",
+      "items": {
+        "seeds": "Seeds no longer touching the stalk"
+      }
+    },
+    "m03": {
+      "name": "Flip the Rock",
+      "hint": "Raise the pusher (E) and push the red bars west to lift the rock; the flag falls when the rock is raised. Do not push it past vertical: it must fall back into place.",
+      "items": {
+        "flag": "The research flag is down",
+        "rock": "Bonus: the rock is back in its starting position"
+      }
+    },
+    "m04": {
+      "name": "Lucky Leaves",
+      "hint": "Take the leaves off the nest by their loops with the gripper, or push them off, without disturbing the katydid.",
+      "items": {
+        "leaf1": "One leaf completely removed from the nest",
+        "leaf2": "Bonus: second leaf removed, katydid in its starting position"
+      }
+    },
+    "m05": {
+      "name": "Reaching Roots",
+      "hint": "Push the red lever north so the root reaches across the forest boundary.",
+      "items": {
+        "partial": "Plant root partially extended",
+        "full": "Plant root completely extended"
+      }
+    },
+    "m06": {
+      "name": "Leafcutter Frenzy",
+      "hint": "Guide the ant along its track to the nest gently: a hard hit scatters the leaf fragments.",
+      "items": {
+        "fragments": "Ant touching the nest, fragments contained in the nest"
+      }
+    },
+    "m07": {
+      "name": "Humongous Fungus",
+      "hint": "Push the lever to extend the mycelium completely.",
+      "items": {
+        "extended": "The mycelium is completely extended",
+        "bonus": "Bonus: connection with the opposing team's root"
+      }
+    },
+    "m08": {
+      "name": "Tangled",
+      "hint": "Push the vine off its branch so it drops onto the mat.",
+      "items": {
+        "vine": "The vine is touching the mat"
+      }
+    },
+    "m09": {
+      "name": "Research Platform",
+      "hint": "Push the platform lever, swing the camera trap down and knock the seed off the tree.",
+      "items": {
+        "platform": "The research platform is raised",
+        "camera": "The camera trap is deployed",
+        "seed": "The seed is no longer touching the tree"
+      }
+    },
+    "m10": {
+      "name": "Fragile Microhabitats",
+      "hint": "Drive carefully: the spider and snail habitats must stay where they are.",
+      "items": {
+        "spider": "Spider habitat in its starting position",
+        "snail": "Snail habitat in its starting position"
+      }
+    },
+    "m11": {
+      "name": "Window to the Past",
+      "hint": "Push the side lever so the root cover swings down onto the mat.",
+      "items": {
+        "cover": "The root cover is down, touching the mat"
+      }
+    },
+    "m12": {
+      "name": "Forest Elder",
+      "hint": "Raise the cane with the lifter until it touches the tree. Carry the support tie with the gripper and drop it over the post.",
+      "items": {
+        "cane": "Cane completely raised, touching the tree",
+        "tie": "Support tie is around the post"
+      }
+    },
+    "m13": {
+      "name": "Keystone Species",
+      "hint": "Deliver the keystone species model from home onto the restoration platform and raise the young trees with the lever.",
+      "items": {
+        "keystone": "Keystone species on the platform, young trees raised"
+      }
+    },
+    "m14": {
+      "name": "Seeds of Renewal",
+      "hint": "Collect the seeds from mission 2 and place them in the replantation station. Seeds touching the mat inside the station earn a bonus.",
+      "items": {
+        "contained": "Seeds contained in the station",
+        "mat": "Bonus: and touching the mat"
+      }
+    },
+    "m15": {
+      "name": "Biocentric Architecture",
+      "hint": "Raise the nesting canopy, slide the garden skylight in and open the compost hatch. The bonus depends on the dock.",
+      "items": {
+        "canopy": "Nesting canopy raised",
+        "skylight": "Garden skylight completely in",
+        "hatch": "Compost hatch opened, touching the mat",
+        "env": "Environmental bonus for this dock"
+      }
+    }
+  },
+  "notes": {
+    "m04zero": "Katydid outside the leaf habitat: mission scores 0",
+    "m04removed": "Katydid was removed from the nest: bonus unavailable",
+    "m07noOpponent": "Bonus unavailable: no opposing team",
+    "m14needsSeeds": "Seeds come from mission 2"
+  },
+  "achievements": {
+    "first": {
+      "name": "First points",
+      "desc": "Score in any mission"
+    },
+    "drone": {
+      "name": "Drone pilot",
+      "desc": "Launch the drone (M01)"
+    },
+    "seeds": {
+      "name": "Seed storm",
+      "desc": "Release all three seeds (M02)"
+    },
+    "rock": {
+      "name": "Leave no trace",
+      "desc": "Flag down and rock back home (M03)"
+    },
+    "vine": {
+      "name": "Untangler",
+      "desc": "Vine on the mat (M08)"
+    },
+    "architect": {
+      "name": "Eco architect",
+      "desc": "Max out M15 with the dock bonus"
+    },
+    "three": {
+      "name": "Three stars",
+      "desc": "Three missions at full points in one run"
+    },
+    "tools": {
+      "name": "Tool master",
+      "desc": "Use all three attachments in one run"
+    },
+    "s150": {
+      "name": "Bronze",
+      "desc": "150+ points in a competition match"
+    },
+    "s250": {
+      "name": "Silver",
+      "desc": "250+ points in a competition match"
+    },
+    "s350": {
+      "name": "Gold",
+      "desc": "350+ points in a competition match"
+    },
+    "clean": {
+      "name": "Sharpshooter",
+      "desc": "120+ points with all 6 precision tokens"
+    },
+    "fast": {
+      "name": "Lightning",
+      "desc": "60 mission points within the first 60 seconds"
+    }
+  },
+  "tips": {
+    "t1": "Shift = slow precise mode: perfect for levers and the gripper.",
+    "t2": "Raise the pusher with E to reach high levers.",
+    "t3": "Lifter: raise the fork while driving forward to tip objects over.",
+    "t4": "Swap attachments with 1/2/3 (in Normal mode only in home).",
+    "t5": "H brings the robot home, but outside home it costs a precision token.",
+    "t6": "Click a mission in the list and the camera flies to it.",
+    "t7": "Missions marked ⊘ must not touch the robot at the end of the match.",
+    "t8": "The seeds from mission 2 can be delivered to the mission 14 station."
+  },
+  "diff": {
+    "easy": "Easy",
+    "easyDesc": "For kids: guide arrow and mission helpers",
+    "normal": "Normal (FLL)",
+    "normalDesc": "Rules as in a real competition"
+  }
+}
