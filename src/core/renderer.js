@@ -15,7 +15,7 @@ export class Renderer {
     this.container = container;
     this.scene = new THREE.Scene();
     this.scene.background = skyTexture();
-    this.scene.fog = new THREE.Fog(0x0c1a14, 5, 11);
+    this.scene.fog = new THREE.Fog(0x081534, 5, 11);
     this.camera = new THREE.PerspectiveCamera(50, 1, 0.02, 30);
     this.qualityName = quality;
     this.q = QUALITY[quality] || QUALITY.medium;
@@ -69,7 +69,7 @@ export class Renderer {
   }
 
   _createLights() {
-    const hemi = new THREE.HemisphereLight(0xe8f4ff, 0x30402a, 1.05);
+    const hemi = new THREE.HemisphereLight(0xe8f4ff, 0x2a3a5a, 1.05);
     this.scene.add(hemi);
     const sun = new THREE.DirectionalLight(0xfff4e0, 2.1);
     sun.position.set(-0.9, 2.6, 1.3);
@@ -197,16 +197,16 @@ export class Renderer {
   get info() { return this.renderer.info; }
 }
 
-/** Vertical gradient for the background (night rainforest sky). */
+/** Vertical gradient for the background (MIRAS 2.8 night-blue sky). */
 function skyTexture() {
   const c = document.createElement('canvas');
   c.width = 4; c.height = 256;
   const g = c.getContext('2d');
   const grad = g.createLinearGradient(0, 0, 0, 256);
-  grad.addColorStop(0, '#06110d');
-  grad.addColorStop(0.55, '#0d2a1f');
-  grad.addColorStop(0.8, '#15402c');
-  grad.addColorStop(1, '#0a1712');
+  grad.addColorStop(0, '#030817');
+  grad.addColorStop(0.55, '#0B2460');
+  grad.addColorStop(0.8, '#163a8a');
+  grad.addColorStop(1, '#06112C');
   g.fillStyle = grad; g.fillRect(0, 0, 4, 256);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;

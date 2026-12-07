@@ -18,7 +18,7 @@ function dotTexture() {
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
-const GLOW_COLORS = [0x7dff6a, 0x3df5ff, 0xff5fd2, 0xf8f184].map((c) => new THREE.Color(c));
+const GLOW_COLORS = [0xffc61a, 0x7db2ff, 0xffffff, 0xffe07a].map((c) => new THREE.Color(c));
 
 export class Effects {
   constructor(renderer, hudEl) {
@@ -26,7 +26,7 @@ export class Effects {
     this.hud = hudEl;
     this.labels = [];
     // marker: two additive rings that pulse for a few seconds
-    const mat = new THREE.MeshBasicMaterial({ color: 0x39e27a, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+    const mat = new THREE.MeshBasicMaterial({ color: 0xffc61a, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
     this.marker = new THREE.Group();
     for (const [r0, r1] of [[0.09, 0.1], [0.115, 0.122]]) {
       const ring = new THREE.Mesh(new THREE.RingGeometry(r0, r1, 48), mat);
@@ -43,7 +43,7 @@ export class Effects {
     this._makeFireflies(140);
     this.bursts = [];
     this.rings = new Map();   // mission id -> ring mesh (mission fully completed)
-    this.ringMat = new THREE.MeshBasicMaterial({ color: 0x39e27a, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+    this.ringMat = new THREE.MeshBasicMaterial({ color: 0xffc61a, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
     this.ringGeo = new THREE.RingGeometry(0.105, 0.118, 56);
 
     // easy-mode navigator: a glowing arrow above the robot pointing to the next mission
@@ -54,8 +54,8 @@ export class Effects {
     shape.closePath();
     const arrowGeo = new THREE.ShapeGeometry(shape);
     arrowGeo.rotateX(-Math.PI / 2);
-    const fill = new THREE.Mesh(arrowGeo, new THREE.MeshBasicMaterial({ color: 0x39ff7a, toneMapped: false, fog: false, side: THREE.DoubleSide }));
-    const edge = new THREE.Mesh(arrowGeo, new THREE.MeshBasicMaterial({ color: 0x06331a, toneMapped: false, fog: false, side: THREE.DoubleSide }));
+    const fill = new THREE.Mesh(arrowGeo, new THREE.MeshBasicMaterial({ color: 0xffc61a, toneMapped: false, fog: false, side: THREE.DoubleSide }));
+    const edge = new THREE.Mesh(arrowGeo, new THREE.MeshBasicMaterial({ color: 0x0a2a66, toneMapped: false, fog: false, side: THREE.DoubleSide }));
     edge.scale.setScalar(1.22); edge.position.y = -0.002;
     this.guide = new THREE.Group();
     this.guide.add(edge, fill);

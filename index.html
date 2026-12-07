@@ -3,9 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#040B1F">
   <title>MIRAS 2.8 — BIOGLOW 3D</title>
   <meta name="description" content="Independent 3D browser game adaptation of the FIRST LEGO League Challenge BIOGLOW robot game by Miras Robotics.">
   <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
   <script type="importmap">
   {
@@ -24,7 +28,7 @@
   <!-- ===================== HUD ===================== -->
   <div id="hud" class="hidden">
     <header class="topbar">
-      <div class="brand"><img src="assets/logo.svg" alt="" class="brand-logo"> MIRAS 2.8 <b>BIOGLOW</b></div>
+      <div class="brand"><img src="assets/logo.webp" alt="" class="brand-logo"> MIRAS 2.8 <b>BIOGLOW</b></div>
       <div class="mode-badge" id="hud-mode"></div>
       <div class="hud-stat timer"><span class="lbl" data-i18n="hud.time">Время</span><span id="hud-timer">∞</span></div>
       <div class="hud-stat score"><span class="lbl" data-i18n="hud.score">Баллы</span><span id="hud-score">0</span></div>
@@ -91,7 +95,7 @@
     <div class="menu-card">
       <div class="menu-head">
         <div class="menu-brand">
-          <img src="assets/logo.svg" alt="MIRAS 2.8" class="menu-logo">
+          <img src="assets/logo.webp" alt="MIRAS 2.8" class="menu-logo">
           <div>
           <div class="kicker">FIRST® LEGO® League Challenge · Founders Edition</div>
           <h1>MIRAS 2.8 <span class="glow">BIOGLOW</span> 3D</h1>
@@ -135,6 +139,7 @@
         <button class="btn" id="btn-records" data-i18n="menu.records">Рекорды</button>
         <button class="btn" id="btn-open-settings" data-i18n="menu.settings">Настройки</button>
         <button class="btn" id="btn-help" data-i18n="menu.help">Как играть</button>
+        <a class="btn site-link" id="btn-site" href="https://tako-tair.github.io/-miras-robotics/"><span aria-hidden="true">←</span> <span data-i18n="menu.site">Сайт команды</span></a>
       </div>
       <p class="legal muted" data-i18n="menu.legal">Неофициальный проект команды. FIRST®, FIRST® LEGO® League и BIOGLOW™ — товарные знаки FIRST и LEGO Group.</p>
     </div>
@@ -213,7 +218,7 @@
   <!-- ===================== LOADING ===================== -->
   <div id="loading" class="overlay loading">
     <div class="loading-card">
-      <div class="logo-wrap"><img src="assets/logo.svg" alt="MIRAS 2.8" class="logo-big"><div class="logo-ring"></div></div>
+      <div class="logo-wrap"><img src="assets/logo.webp" alt="MIRAS 2.8" class="logo-big"><div class="logo-ring"></div></div>
       <h1 class="miras-title">MIRAS <span class="glow">2.8</span></h1>
       <div class="loading-sub">ROBOTICS · BIOGLOW 3D</div>
       <div class="progress"><div id="load-fill"></div></div>

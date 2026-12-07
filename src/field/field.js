@@ -45,7 +45,7 @@ export class Field {
     mk(wallT, innerD, -innerW / 2 - wallT / 2, 0);
     mk(wallT, innerD, innerW / 2 + wallT / 2, 0);
     // floor below
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), new THREE.MeshLambertMaterial({ color: 0x0e1813 }));
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), new THREE.MeshLambertMaterial({ color: 0x08132e }));
     floor.rotation.x = -Math.PI / 2;
     floor.position.y = -0.75;
     floor.receiveShadow = true;
@@ -62,7 +62,7 @@ export class Field {
       legs.setMatrixAt(i, new THREE.Matrix4().makeTranslation(x * (W / 2 - 0.08), -0.395, z * (D / 2 - 0.08)));
     });
     this.group.add(legs);
-    const skirt = new THREE.Mesh(new THREE.BoxGeometry(W + 0.04, 0.09, D + 0.04), new THREE.MeshLambertMaterial({ color: 0x16301f, emissive: 0x0b3d1f, emissiveIntensity: 0.6 }));
+    const skirt = new THREE.Mesh(new THREE.BoxGeometry(W + 0.04, 0.09, D + 0.04), new THREE.MeshLambertMaterial({ color: 0x0f2457, emissive: 0x1e5bc6, emissiveIntensity: 0.45 }));
     skirt.position.y = -0.085;
     this.group.add(skirt);
 
@@ -70,7 +70,7 @@ export class Field {
     const c = document.createElement('canvas'); c.width = c.height = 256;
     const g = c.getContext('2d');
     const grad = g.createRadialGradient(128, 128, 10, 128, 128, 128);
-    grad.addColorStop(0, 'rgba(57,226,122,0.55)'); grad.addColorStop(0.5, 'rgba(30,140,80,0.18)'); grad.addColorStop(1, 'rgba(0,0,0,0)');
+    grad.addColorStop(0, 'rgba(61,123,234,0.6)'); grad.addColorStop(0.5, 'rgba(255,198,26,0.12)'); grad.addColorStop(1, 'rgba(0,0,0,0)');
     g.fillStyle = grad; g.fillRect(0, 0, 256, 256);
     const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
     const halo = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 3.6), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
@@ -83,8 +83,8 @@ export class Field {
     const trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.035, 0.045, 0.42, 8), new THREE.MeshLambertMaterial({ color: 0x582a12 }), N);
     const leaf = new THREE.InstancedMesh(new THREE.ConeGeometry(0.2, 0.32, 8), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6 }), N * 3);
     const shroom = new THREE.InstancedMesh(new THREE.SphereGeometry(0.035, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff }), N * 2);
-    const greens = [0x237841, 0x4b9f4a, 0x184632, 0x2e7a2c].map((h) => new THREE.Color(h));
-    const glows = [0x7dff6a, 0x3df5ff, 0xff5fd2].map((h) => new THREE.Color(h));
+    const greens = [0x1e5bc6, 0x0055bf, 0x14386e, 0x3d7bea].map((h) => new THREE.Color(h)); // LEGO blues (site palette)
+    const glows = [0xffc61a, 0x7db2ff, 0xffe07a].map((h) => new THREE.Color(h));
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), p = new THREE.Vector3();
     for (let i = 0; i < N; i++) {
       const a = (i / N) * Math.PI * 2 + rnd() * 0.12;

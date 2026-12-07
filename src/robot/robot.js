@@ -11,6 +11,7 @@ import { ROBOT } from './robot-spec.js';
 import { Pusher } from './attachments/pusher.js';
 import { Lifter } from './attachments/lifter.js';
 import { Gripper } from './attachments/gripper.js';
+import { buildTeamBadge } from './team-badge.js';
 
 const ATTACHMENT_CLASSES = { pusher: Pusher, lifter: Lifter, gripper: Gripper };
 export const ATTACHMENT_TYPES = ['pusher', 'lifter', 'gripper'];
@@ -41,6 +42,8 @@ export class Robot {
   async load(assets) {
     const base = await assets.model('robot');
     this.visual.add(base);
+    this.badge = buildTeamBadge(this.renderer);   // MIRAS 2.8 club logo on the robot
+    this.visual.add(this.badge);
     this.wheelL = part(base, 'wheel_L');
     this.wheelR = part(base, 'wheel_R');
     for (const t of ATTACHMENT_TYPES) {

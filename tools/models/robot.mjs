@@ -38,7 +38,7 @@ export function buildRobot() {
   b.box(0.034, 0.0015, 0.034, 'black', 0, hy + 0.0155, hz - 0.016);   // light matrix
   const smile = ['01010', '01010', '00000', '10001', '01110'];
   for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) {
-    if (smile[r][c] === '1') b.box(0.005, 0.001, 0.005, 'glowGreen', (c - 2) * 0.0064, hy + 0.0165, hz - 0.016 + (r - 2) * 0.0064);
+    if (smile[r][c] === '1') b.box(0.005, 0.001, 0.005, 'glowYellow', (c - 2) * 0.0064, hy + 0.0165, hz - 0.016 + (r - 2) * 0.0064);
   }
   b.cylinder(0.006, 0.002, 'lbg', 0, hy + 0.016, hz + 0.022, 'y', 14);      // centre button
   b.box(0.012, 0.0015, 0.006, 'black', 0.016, hy + 0.0155, hz + 0.036);   // speaker grill
@@ -51,9 +51,10 @@ export function buildRobot() {
   // --- colour sensor (front, facing down) ---
   b.box(0.024, 0.018, 0.024, 'white', 0, 0.022, -0.046);
   b.box(0.018, 0.002, 0.018, 'black', 0, 0.0125, -0.046);
-  // --- Miras Robotics team plate (rear) ---
-  b.plate(8, 2, 'brightGreen', 0, 0.033, 0.096);
-  b.tile(4, 1, 'glowGreen', 0, 0.0362, 0.093);
+  // --- Miras Robotics team plate (rear, club colours: LEGO blue + yellow) ---
+  b.plate(8, 2, 'blue', 0, 0.033, 0.096);
+  b.tile(4, 1, 'glowYellow', 0, 0.0362, 0.093);
+  // the round club-logo badge on its mast is added at runtime (src/robot/team-badge.js)
   root.add(b.build('chassis', { part: 'chassis' }));
 
   // --- wheels (separate nodes, rotate about local x) ---

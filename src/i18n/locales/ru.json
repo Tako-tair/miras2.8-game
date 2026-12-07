@@ -26,6 +26,7 @@
     "records": "Рекорды",
     "settings": "Настройки",
     "help": "Как играть",
+    "site": "Сайт команды",
     "legal": "Неофициальный проект команды Miras Robotics. FIRST®, FIRST® LEGO® League и BIOGLOW™ являются товарными знаками FIRST и LEGO Group. Баллы взяты из Robot Game Rulebook 2026.",
     "best": "🏆 Рекорд: {score} — {name}",
     "difficulty": "Сложность"
