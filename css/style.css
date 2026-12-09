@@ -245,5 +245,18 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 /* ---------------- MIRAS 2.8 site style ---------------- */
 .panel, .topbar { background: linear-gradient(165deg, rgba(20,46,108,.82), rgba(6,18,48,.9) 62%); }
 .mode-badge { background: rgba(255,198,26,.12); border-color: rgba(255,198,26,.35); }
-.btn.site-link { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; color: var(--accent); border-color: rgba(255,198,26,.45); text-decoration: none; }
+.btn.ig-link { display: inline-flex; align-items: center; gap: 7px; margin-left: auto; color: #fff; border-color: transparent; text-decoration: none;
+  background: linear-gradient(45deg, #F9A000, #E4285F 55%, #8B33C2); box-shadow: 0 4px 0 #6a1f8f; transition: transform .15s, box-shadow .15s, filter .15s; }
+.btn.ig-link:hover { background: linear-gradient(45deg, #F9A000, #E4285F 55%, #8B33C2); border-color: transparent; filter: brightness(1.08); transform: translateY(-1px); box-shadow: 0 5px 0 #6a1f8f, 0 0 22px rgba(228,40,95,.45); }
+.btn.ig-link:active { transform: translateY(3px); box-shadow: 0 1px 0 #6a1f8f; }
+.btn.site-link { display: inline-flex; align-items: center; gap: 6px; color: var(--accent); border-color: rgba(255,198,26,.45); text-decoration: none; }
 .btn.site-link:hover { background: var(--accent-dim); border-color: var(--accent); }
+
+/* motivational quote on the loading screen */
+.load-quote { margin: 18px auto 0; max-width: 430px; min-height: 92px; transition: opacity .45s, transform .45s; }
+.load-quote.out { opacity: 0; transform: translateY(6px); }
+.load-quote blockquote { position: relative; margin: 0; padding: 0 6px; font-family: var(--display); font-weight: 700; font-size: 18px; line-height: 1.4; color: #fff; text-wrap: balance; }
+.load-quote blockquote::before { content: "“"; display: block; height: 22px; font-size: 46px; line-height: 1; color: var(--accent); text-shadow: 0 0 16px rgba(255,198,26,.5); }
+.load-quote figcaption { margin-top: 8px; font-size: 12.5px; font-weight: 600; letter-spacing: .4px; color: var(--accent); }
+.load-quote figcaption::before { content: "— "; }
+@media (max-height: 560px) { .load-quote { min-height: 0; margin-top: 10px; } .load-quote blockquote { font-size: 15px; } }

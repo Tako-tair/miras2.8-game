@@ -358,5 +358,19 @@
     "easyDesc": "For kids: guide arrow and mission helpers",
     "normal": "Normal (FLL)",
     "normalDesc": "Rules as in a real competition"
+  },
+  "quotes": {
+    "q1": { "text": "Genius is one percent inspiration and ninety-nine percent perspiration.", "by": "Thomas Edison" },
+    "q2": { "text": "Imagination is more important than knowledge.", "by": "Albert Einstein" },
+    "q3": { "text": "Earth is the cradle of humanity, but one cannot live in the cradle forever.", "by": "Konstantin Tsiolkovsky" },
+    "q4": { "text": "Let's go!", "by": "Yuri Gagarin, 12 April 1961" },
+    "q5": { "text": "Do not boast until you have gained knowledge.", "by": "Abai Kunanbayev" },
+    "q6": { "text": "We are stronger when we work together.", "by": "FIRST® Core Values" },
+    "q7": { "text": "We use creativity and persistence to solve problems.", "by": "FIRST® Core Values" },
+    "q8": { "text": "We explore new skills and ideas.", "by": "FIRST® Core Values" },
+    "q9": { "text": "We enjoy and celebrate what we do!", "by": "FIRST® Core Values" },
+    "q10": { "text": "Every failed run is a hint on how to make the robot better.", "by": "Miras 2.8 team" },
+    "q11": { "text": "Champions are ordinary kids who never stopped practising.", "by": "Miras 2.8 team" },
+    "q12": { "text": "Made a mistake? Fix the code and run it again.", "by": "Miras 2.8 team" }
   }
 }
