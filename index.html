@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#040B1F">
+  <title>MIRAS 2.8 — BIOGLOW 3D</title>
+  <meta name="description" content="Independent 3D browser game adaptation of the FIRST LEGO League Challenge BIOGLOW robot game by Miras Robotics.">
+  <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./vendor/three/three.module.js",
+      "three/addons/": "./vendor/three/addons/",
+      "rapier": "./vendor/rapier/rapier.mjs"
+    }
+  }
+  </script>
+</head>
+<body>
+<div id="app">
+  <div id="viewport"></div>
+
+  <!-- ===================== HUD ===================== -->
+  <div id="hud" class="hidden">
+    <header class="topbar">
+      <div class="brand"><img src="assets/logo.webp" alt="" class="brand-logo"> MIRAS 2.8 <b>BIOGLOW</b></div>
+      <div class="mode-badge" id="hud-mode"></div>
+      <div class="hud-stat timer"><span class="lbl" data-i18n="hud.time">Время</span><span id="hud-timer">∞</span></div>
+      <div class="hud-stat score"><span class="lbl" data-i18n="hud.score">Баллы</span><span id="hud-score">0</span></div>
+      <div class="hud-stat best"><span class="lbl" data-i18n="hud.best">Рекорд</span><span id="hud-best">—</span></div>
+      <div class="hud-stat tokens" data-i18n-title="hud.tokensHint"><span class="lbl" data-i18n="hud.tokens">Жетоны</span><span id="hud-tokens">●●●●●●</span></div>
+      <div class="spacer"></div>
+      <button class="icon-btn" id="btn-missions" data-i18n-title="hud.missions">☰ <span data-i18n="hud.missionsShort">Миссии</span></button>
+      <button class="icon-btn" id="btn-camera" data-i18n-title="hud.camera">🎥 <span id="hud-cam"></span></button>
+      <button class="icon-btn" id="btn-top" data-i18n-title="hud.topView">⬒</button>
+      <button class="icon-btn" id="btn-restart" data-i18n-title="hud.restart">⟲</button>
+      <button class="icon-btn" id="btn-settings" data-i18n-title="menu.settings">⚙</button>
+      <button class="icon-btn" id="btn-fullscreen" data-i18n-title="hud.fullscreen">⛶</button>
+      <button class="icon-btn accent" id="btn-menu" data-i18n-title="hud.menu">Esc</button>
+    </header>
+
+    <aside id="mission-panel" class="panel">
+      <div class="panel-head">
+        <h3 data-i18n="hud.missions">Миссии</h3>
+        <span class="muted" id="mission-sum"></span>
+        <button class="icon-btn small" id="mission-close">✕</button>
+      </div>
+      <ol id="mission-list"></ol>
+      <div class="panel-foot">
+        <div class="row"><span data-i18n="score.inspection">Инспекция оборудования</span><b id="sum-inspection">20</b></div>
+        <div class="row"><span data-i18n="score.tokens">Жетоны точности</span><b id="sum-tokens">50</b></div>
+      </div>
+    </aside>
+
+    <div id="attach-panel" class="panel">
+      <div class="attach-row">
+        <button class="att" data-att="pusher"><span>1</span><i data-i18n="attach.pusher">Толкатель</i></button>
+        <button class="att" data-att="lifter"><span>2</span><i data-i18n="attach.lifter">Подъёмник</i></button>
+        <button class="att" data-att="gripper"><span>3</span><i data-i18n="attach.gripper">Захват</i></button>
+      </div>
+      <div class="lift-bar"><span data-i18n="attach.lift">Подъём</span><div class="bar"><div id="lift-fill"></div></div></div>
+      <div class="attach-state"><span data-i18n="attach.state">Состояние</span>: <b id="attach-state"></b></div>
+      <div class="attach-home" id="attach-home"></div>
+    </div>
+
+    <div id="controls-hint" class="panel">
+      <div class="hint-head"><b data-i18n="controls.title">Управление</b><button class="icon-btn small" id="hint-toggle">–</button></div>
+      <div class="hint-body">
+        <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / <kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd> <span data-i18n="controls.drive">движение</span></div>
+        <div><kbd>Shift</kbd> <span data-i18n="controls.precise">точный режим</span></div>
+        <div><kbd>Q</kbd><kbd>E</kbd> <span data-i18n="controls.lift">подъёмный механизм</span></div>
+        <div><kbd>Space</kbd> <span data-i18n="controls.action">действие насадки</span></div>
+        <div><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> <span data-i18n="controls.attach">смена насадки (дома)</span></div>
+        <div><kbd>C</kbd> <span data-i18n="controls.camera">камера</span> · <kbd>T</kbd> <span data-i18n="controls.top">вид сверху</span></div>
+        <div><kbd>H</kbd> <span data-i18n="controls.interrupt">вернуть робота домой</span></div>
+        <div><kbd>R</kbd> <span data-i18n="controls.restart">перезапуск</span> · <kbd>Esc</kbd> <span data-i18n="controls.menu">меню</span></div>
+        <div class="muted" data-i18n="controls.mouse">Мышь: вращение и приближение камеры</div>
+      </div>
+    </div>
+
+    <canvas id="minimap" width="480" height="272"></canvas>
+    <div id="goal-hint" class="goal hidden"></div>
+    <div id="center-msg"></div>
+    <div id="toast"></div>
+    <div id="fps" class="hidden"></div>
+  </div>
+
+  <!-- ===================== MAIN MENU ===================== -->
+  <div id="menu" class="overlay">
+    <div class="menu-card">
+      <div class="menu-head">
+        <div class="menu-brand">
+          <img src="assets/logo.webp" alt="MIRAS 2.8" class="menu-logo">
+          <div>
+          <div class="kicker">FIRST® LEGO® League Challenge · Founders Edition</div>
+          <h1>MIRAS 2.8 <span class="glow">BIOGLOW</span> 3D</h1>
+          <div class="muted" data-i18n="menu.subtitle">Независимая игровая адаптация с ручным управлением роботом</div>
+          <div class="menu-best" id="menu-best"></div>
+          </div>
+        </div>
+        <select id="menu-lang" class="lang-select" aria-label="Language"></select>
+      </div>
+
+      <div class="menu-grid">
+        <section>
+          <h4 data-i18n="menu.mode">Режим</h4>
+          <div class="seg" id="mode-seg">
+            <button data-mode="training" class="active"><b data-i18n="mode.training">Тренировка</b><small data-i18n="mode.trainingDesc">Без ограничения времени</small></button>
+            <button data-mode="competition"><b data-i18n="mode.competition">Соревнование</b><small data-i18n="mode.competitionDesc">150 секунд, подсчёт и рекорд</small></button>
+          </div>
+          <h4 data-i18n="menu.difficulty">Сложность</h4>
+          <div class="seg" id="diff-seg">
+            <button data-diff="easy" class="active"><b data-i18n="diff.easy">Лёгкий</b><small data-i18n="diff.easyDesc">Для детей: подсказки и помощь</small></button>
+            <button data-diff="normal"><b data-i18n="diff.normal">Обычный (FLL)</b><small data-i18n="diff.normalDesc">Правила как на соревновании</small></button>
+          </div>
+          <h4 data-i18n="menu.launch">Зона запуска</h4>
+          <div class="seg small" id="side-seg">
+            <button data-side="left" class="active" data-i18n="menu.left">Левая</button>
+            <button data-side="right" data-i18n="menu.right">Правая</button>
+          </div>
+          <h4 data-i18n="menu.team">Команда</h4>
+          <input id="team-name" maxlength="32" value="Miras Robotics" data-i18n-placeholder="menu.teamPlaceholder">
+        </section>
+        <section>
+          <h4 data-i18n="menu.docks">Доки для миссий 13–15</h4>
+          <div class="dock-grid" id="dock-grid"></div>
+          <p class="muted small" data-i18n="menu.docksHint">Выбор модели на каждом доке — часть стратегии.</p>
+        </section>
+      </div>
+
+      <div class="menu-actions">
+        <button class="btn primary" id="btn-start" data-i18n="menu.start">Старт</button>
+        <button class="btn hidden" id="btn-resume" data-i18n="menu.resume">Продолжить</button>
+        <button class="btn" id="btn-records" data-i18n="menu.records">Рекорды</button>
+        <button class="btn" id="btn-open-settings" data-i18n="menu.settings">Настройки</button>
+        <button class="btn" id="btn-help" data-i18n="menu.help">Как играть</button>
+        <a class="btn ig-link" id="btn-instagram" href="https://www.instagram.com/miras2.8/" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.3" cy="6.7" r="1" fill="currentColor" stroke="none"/></svg> Instagram</a>
+        <a class="btn site-link" id="btn-site" href="https://tako-tair.github.io/-miras-robotics/"><span aria-hidden="true">←</span> <span data-i18n="menu.site">Сайт команды</span></a>
+      </div>
+      <p class="legal muted" data-i18n="menu.legal">Неофициальный проект команды. FIRST®, FIRST® LEGO® League и BIOGLOW™ — товарные знаки FIRST и LEGO Group.</p>
+    </div>
+  </div>
+
+  <!-- ===================== SETTINGS ===================== -->
+  <div id="settings" class="overlay hidden">
+    <div class="menu-card narrow">
+      <h2 data-i18n="menu.settings">Настройки</h2>
+      <div class="form">
+        <label><span data-i18n="settings.language">Язык</span><select id="set-lang"></select></label>
+        <label><span data-i18n="settings.quality">Графика</span>
+          <select id="set-quality">
+            <option value="low" data-i18n="settings.low">Низкая</option>
+            <option value="medium" data-i18n="settings.medium">Средняя</option>
+            <option value="high" data-i18n="settings.high">Высокая</option>
+          </select></label>
+        <label class="check"><input type="checkbox" id="set-autores" checked> <span data-i18n="settings.autoRes">Автоматически снижать разрешение при низком FPS</span></label>
+        <label class="check"><input type="checkbox" id="set-sound" checked> <span data-i18n="settings.sound">Звук</span></label>
+        <label class="check"><input type="checkbox" id="set-minimap" checked> <span data-i18n="settings.minimap">Мини-карта</span></label>
+        <label class="check"><input type="checkbox" id="set-fps"> <span data-i18n="settings.showFps">Показывать FPS</span></label>
+        <label><span data-i18n="settings.cameraMode">Камера</span>
+          <select id="set-camera">
+            <option value="follow" data-i18n="camera.follow">За роботом</option>
+            <option value="free" data-i18n="camera.free">Свободная</option>
+          </select></label>
+        <label><span data-i18n="settings.fov">Угол обзора</span><input type="range" id="set-fov" min="35" max="75" step="1"><output id="out-fov"></output></label>
+        <label><span data-i18n="settings.followDist">Дистанция камеры</span><input type="range" id="set-dist" min="0.3" max="1.2" step="0.05"><output id="out-dist"></output></label>
+        <label><span data-i18n="settings.smoothing">Плавность камеры</span><input type="range" id="set-smooth" min="2" max="14" step="1"><output id="out-smooth"></output></label>
+      </div>
+      <div class="menu-actions"><button class="btn primary" id="settings-close" data-i18n="common.close">Закрыть</button></div>
+    </div>
+  </div>
+
+  <!-- ===================== RECORDS ===================== -->
+  <div id="records" class="overlay hidden">
+    <div class="menu-card narrow">
+      <h2 data-i18n="records.title">Рекорды</h2>
+      <div class="seg small" id="records-tabs">
+        <button data-tab="local" class="active" data-i18n="records.local">Этот компьютер</button>
+        <button data-tab="achievements" data-i18n="records.achievements">Достижения</button>
+        <button data-tab="online" data-i18n="records.online">Онлайн</button>
+      </div>
+      <div id="records-body"></div>
+      <div class="menu-actions">
+        <button class="btn" id="records-clear" data-i18n="records.clear">Очистить</button>
+        <button class="btn primary" id="records-close" data-i18n="common.close">Закрыть</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== HELP ===================== -->
+  <div id="help" class="overlay hidden">
+    <div class="menu-card narrow">
+      <h2 data-i18n="help.title">Как играть</h2>
+      <div class="help-body" id="help-body"></div>
+      <div class="menu-actions"><button class="btn primary" id="help-close" data-i18n="common.close">Закрыть</button></div>
+    </div>
+  </div>
+
+  <!-- ===================== RESULTS ===================== -->
+  <div id="results" class="overlay hidden">
+    <div class="menu-card narrow">
+      <h2 data-i18n="results.title">Матч окончен</h2>
+      <div class="stars" id="res-stars"></div>
+      <div class="big-score"><span id="res-score">0</span><small data-i18n="hud.score">баллы</small></div>
+      <div id="res-record" class="record-line"></div>
+      <div id="res-table"></div>
+      <div class="menu-actions">
+        <button class="btn primary" id="res-again" data-i18n="results.again">Ещё матч</button>
+        <button class="btn" id="res-menu" data-i18n="results.menu">В меню</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== LOADING ===================== -->
+  <div id="loading" class="overlay loading">
+    <div class="loading-card">
+      <div class="logo-wrap"><img src="assets/logo.webp" alt="MIRAS 2.8" class="logo-big"><div class="logo-ring"></div></div>
+      <h1 class="miras-title">MIRAS <span class="glow">2.8</span></h1>
+      <div class="loading-sub">ROBOTICS · BIOGLOW 3D</div>
+      <figure class="load-quote" id="load-quote" aria-live="polite"><blockquote id="lq-text"></blockquote><figcaption id="lq-by"></figcaption></figure>
+      <div class="progress"><div id="load-fill"></div></div>
+      <div id="load-text" class="muted">Loading…</div>
+      <div id="load-tip" class="load-tip"></div>
+    </div>
+    <div class="fireflies" aria-hidden="true"></div>
+  </div>
+</div>
+<noscript>JavaScript is required.</noscript>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
